@@ -381,6 +381,24 @@ async function handleCreateWebhook(
     return errorResponse('Name is required', 400);
   }
 
+  // Validate name length and characters
+  if (body.name.length > 100) {
+    return errorResponse('Name must be 100 characters or less', 400);
+  }
+  if (!/^[\w\s\-_.]+$/u.test(body.name)) {
+    return errorResponse('Name contains invalid characters', 400);
+  }
+
+  // Validate slug format if provided
+  if (body.slug) {
+    if (body.slug.length > 50) {
+      return errorResponse('Slug must be 50 characters or less', 400);
+    }
+    if (!/^[a-z0-9_-]+$/.test(body.slug)) {
+      return errorResponse('Slug must contain only lowercase letters, numbers, hyphens, and underscores', 400);
+    }
+  }
+
   // Check plan limits using centralized PLAN_LIMITS
   const workspace = await db.getWorkspace(env.DB, session.workspaceId);
   const webhookCount = await db.countWebhooks(env.DB, session.workspaceId);

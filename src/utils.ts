@@ -264,12 +264,14 @@ export function truncate(str: string, length = 100): string {
   return str.slice(0, length) + '...';
 }
 
-// Safe JSON stringify
+// Safe JSON stringify - handles circular references and BigInt
 export function safeStringify(obj: any): string {
   try {
     return JSON.stringify(obj);
-  } catch {
-    return '{}';
+  } catch (error) {
+    // Log the error so data loss is visible
+    console.error('JSON stringify failed:', error);
+    return JSON.stringify({ _stringify_error: String(error) });
   }
 }
 
