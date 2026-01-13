@@ -7,6 +7,23 @@ import { Timer } from './utils';
 // Auth errors that indicate token needs to be refreshed
 const AUTH_ERRORS = ['token_revoked', 'invalid_auth', 'account_inactive', 'missing_scope', 'token_expired'];
 
+// Timeout for Slack API calls (30 seconds)
+const SLACK_TIMEOUT_MS = 30000;
+
+// Wrap a promise with a timeout
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, errorMessage: string): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(errorMessage)), timeoutMs);
+  });
+
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    clearTimeout(timeoutId!);
+  }
+}
+
 // Queue consumer for Slack message delivery
 export async function handleQueue(
   batch: MessageBatch<QueueMessage>,
@@ -37,9 +54,13 @@ export async function handleQueue(
         continue;
       }
 
-      // Send to Slack
+      // Send to Slack with timeout to prevent indefinite hangs
       const slack = new SlackClient(webhookData.token);
-      const result = await slack.postMessage(queueMsg.message);
+      const result = await withTimeout(
+        slack.postMessage(queueMsg.message),
+        SLACK_TIMEOUT_MS,
+        'Slack API timeout after 30s'
+      );
 
       if (result.ok) {
         // Success!
