@@ -62,12 +62,11 @@ export function Dashboard() {
   async function loadChannels() {
     try {
       const response = await api.get<{ success: boolean; data: Channel[] }>('/api/channels');
-      const memberChannels = response.data.filter(c => c.is_member);
-      setChannels(memberChannels);
+      setChannels(response.data);
       // Default to general if available
-      const general = memberChannels.find(c => c.name === 'general');
+      const general = response.data.find(c => c.name === 'general');
       if (general) setTestChannel(general.id);
-      else if (memberChannels.length > 0) setTestChannel(memberChannels[0].id);
+      else if (response.data.length > 0) setTestChannel(response.data[0].id);
     } catch (error) {
       console.error('Failed to load channels:', error);
     }
