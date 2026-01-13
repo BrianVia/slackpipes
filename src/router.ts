@@ -169,8 +169,11 @@ async function handleWebhookIngress(
     error: null,
   });
 
-  // Increment usage counter
-  ctx.waitUntil(db.incrementUsage(env.DB, webhook.workspaceId, 'request_count'));
+  // Increment usage counter (errors logged but not blocking)
+  ctx.waitUntil(
+    db.incrementUsage(env.DB, webhook.workspaceId, 'request_count')
+      .catch(error => console.error('Failed to increment usage:', error))
+  );
 
   // Queue message for delivery (handles rate limiting)
   const queueMessage: QueueMessage = {
