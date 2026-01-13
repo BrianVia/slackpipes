@@ -1,0 +1,614 @@
+import type { Env, WebhookPayload, QueueMessage, SlackMessage } from './types';
+import { SlackClient, SlackOAuth } from './slack';
+import * as db from './db';
+import {
+  jsonResponse,
+  errorResponse,
+  parseJsonBody,
+  corsHeaders,
+  generateId,
+  encryptToken,
+  decryptToken,
+  isValidChannelId,
+  isPayloadTooLarge,
+  safeStringify,
+  deepInterpolate,
+} from './utils';
+
+// Simple router
+type Handler = (request: Request, env: Env, ctx: ExecutionContext, params: Record<string, string>) => Promise<Response>;
+
+interface Route {
+  method: string;
+  pattern: RegExp;
+  handler: Handler;
+  paramNames: string[];
+}
+
+const routes: Route[] = [];
+
+function route(method: string, path: string, handler: Handler) {
+  const paramNames: string[] = [];
+  const pattern = path.replace(/:([^/]+)/g, (_, name) => {
+    paramNames.push(name);
+    return '([^/]+)';
+  });
+  routes.push({
+    method,
+    pattern: new RegExp(`^${pattern}$`),
+    handler,
+    paramNames,
+  });
+}
+
+function matchRoute(method: string, path: string): { handler: Handler; params: Record<string, string> } | null {
+  for (const r of routes) {
+    if (r.method !== method && r.method !== '*') continue;
+    const match = path.match(r.pattern);
+    if (match) {
+      const params: Record<string, string> = {};
+      r.paramNames.forEach((name, i) => {
+        params[name] = match[i + 1];
+      });
+      return { handler: r.handler, params };
+    }
+  }
+  return null;
+}
+
+// ============================================
+// WEBHOOK INGRESS HANDLERS
+// ============================================
+
+async function handleWebhookIngress(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  params: Record<string, string>
+): Promise<Response> {
+  const webhookId = params.webhookId;
+  const pathChannel = params.channel;
+
+  // Get webhook config (with caching)
+  const webhook = await db.getWebhookWithCache(env.DB, env.KV, webhookId, env.ENCRYPTION_KEY);
+  
+  if (!webhook) {
+    return errorResponse('Webhook not found or inactive', 404);
+  }
+
+  if (!webhook.isActive) {
+    return errorResponse('Webhook is disabled', 403);
+  }
+
+  // Parse payload
+  const payload = await parseJsonBody<WebhookPayload>(request);
+  if (!payload) {
+    return errorResponse('Invalid JSON payload', 400);
+  }
+
+  // Resolve channel (priority: header > path > query > body > default)
+  let channel = request.headers.get('X-SlackPipe-Channel')
+    || pathChannel
+    || new URL(request.url).searchParams.get('channel')
+    || payload.channel
+    || webhook.defaultChannel;
+
+  if (!channel) {
+    return errorResponse('No channel specified and no default channel configured', 400);
+  }
+
+  // Validate channel format
+  if (!isValidChannelId(channel) && !channel.startsWith('#')) {
+    // Might be a channel name, try to resolve
+    const cachedId = await db.getCachedChannelId(env.KV, webhook.workspaceId, channel.replace('#', ''));
+    if (cachedId) {
+      channel = cachedId;
+    }
+    // If not cached, Slack will resolve it (or fail)
+  }
+
+  // Build Slack message
+  let message: SlackMessage;
+  
+  if (payload.template && webhook.templateId) {
+    // Use template
+    const template = await db.getTemplate(env.DB, webhook.templateId);
+    if (template) {
+      const templateObj = JSON.parse(template.template);
+      const interpolated = deepInterpolate(templateObj, payload.data || payload);
+      message = { channel, ...interpolated };
+    } else {
+      message = { channel, text: payload.text || safeStringify(payload) };
+    }
+  } else if (payload.blocks) {
+    message = { channel, blocks: payload.blocks, text: payload.text };
+  } else if (payload.text) {
+    message = { channel, text: payload.text };
+  } else {
+    // Fallback: stringify the payload
+    message = { channel, text: '```\n' + safeStringify(payload) + '\n```' };
+  }
+
+  // Store payload (in R2 if large)
+  const payloadStr = safeStringify(payload);
+  let payloadR2Key: string | null = null;
+  let storedPayload: string | null = payloadStr;
+  
+  if (isPayloadTooLarge(payloadStr)) {
+    payloadR2Key = `${webhookId}/${Date.now()}-${generateId(8)}`;
+    await env.PAYLOADS.put(payloadR2Key, payloadStr);
+    storedPayload = null;
+  }
+
+  // Create request log
+  const requestLog = await db.createRequestLog(env.DB, {
+    webhook_id: webhookId,
+    method: request.method,
+    headers: safeStringify(Object.fromEntries(request.headers)),
+    payload: storedPayload,
+    payload_r2_key: payloadR2Key,
+    channel,
+    status: 'queued',
+    slack_response: null,
+    duration_ms: null,
+    error: null,
+  });
+
+  // Increment usage counter
+  ctx.waitUntil(db.incrementUsage(env.DB, webhook.workspaceId, 'request_count'));
+
+  // Queue message for delivery (handles rate limiting)
+  const queueMessage: QueueMessage = {
+    webhookId,
+    workspaceId: webhook.workspaceId,
+    channel,
+    message,
+    requestLogId: requestLog.id,
+    attempts: 0,
+    timestamp: Date.now(),
+  };
+
+  await env.SLACK_QUEUE.send(queueMessage);
+
+  return jsonResponse({
+    success: true,
+    data: {
+      requestId: requestLog.id,
+      channel,
+      status: 'queued',
+    },
+  }, 202);
+}
+
+// ============================================
+// OAUTH HANDLERS
+// ============================================
+
+async function handleOAuthStart(
+  _request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  _params: Record<string, string>
+): Promise<Response> {
+  const oauth = new SlackOAuth(
+    env.SLACK_CLIENT_ID,
+    env.SLACK_CLIENT_SECRET,
+    `${env.APP_URL}/auth/slack/callback`
+  );
+
+  // Generate state for CSRF protection
+  const state = generateId(32);
+  await env.KV.put(`oauth_state:${state}`, '1', { expirationTtl: 600 });
+
+  const authUrl = oauth.getAuthorizationUrl(state);
+  
+  return Response.redirect(authUrl, 302);
+}
+
+async function handleOAuthCallback(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  _params: Record<string, string>
+): Promise<Response> {
+  const url = new URL(request.url);
+  const code = url.searchParams.get('code');
+  const state = url.searchParams.get('state');
+  const error = url.searchParams.get('error');
+
+  if (error) {
+    return Response.redirect(`${env.DASHBOARD_URL}/install?error=${error}`, 302);
+  }
+
+  if (!code || !state) {
+    return Response.redirect(`${env.DASHBOARD_URL}/install?error=missing_params`, 302);
+  }
+
+  // Verify state
+  const validState = await env.KV.get(`oauth_state:${state}`);
+  if (!validState) {
+    return Response.redirect(`${env.DASHBOARD_URL}/install?error=invalid_state`, 302);
+  }
+  await env.KV.delete(`oauth_state:${state}`);
+
+  // Exchange code for token
+  const oauth = new SlackOAuth(
+    env.SLACK_CLIENT_ID,
+    env.SLACK_CLIENT_SECRET,
+    `${env.APP_URL}/auth/slack/callback`
+  );
+
+  const tokenResponse = await oauth.exchangeCode(code);
+
+  if (!tokenResponse.ok) {
+    return Response.redirect(`${env.DASHBOARD_URL}/install?error=${tokenResponse.error}`, 302);
+  }
+
+  // Encrypt token for storage
+  const encryptedToken = await encryptToken(tokenResponse.access_token, env.ENCRYPTION_KEY);
+
+  // Upsert workspace
+  const existingWorkspace = await db.getWorkspace(env.DB, tokenResponse.team.id);
+  
+  if (existingWorkspace) {
+    await db.updateWorkspace(env.DB, tokenResponse.team.id, {
+      name: tokenResponse.team.name,
+      access_token: encryptedToken,
+      bot_user_id: tokenResponse.bot_user_id,
+      installing_user_id: tokenResponse.authed_user.id,
+      scopes: tokenResponse.scope,
+    });
+  } else {
+    await db.createWorkspace(env.DB, {
+      id: tokenResponse.team.id,
+      name: tokenResponse.team.name,
+      domain: null,
+      access_token: encryptedToken,
+      bot_user_id: tokenResponse.bot_user_id,
+      installing_user_id: tokenResponse.authed_user.id,
+      scopes: tokenResponse.scope,
+      plan: 'free',
+    });
+
+    // Create default webhook for new workspaces
+    await db.createWebhook(env.DB, {
+      workspace_id: tokenResponse.team.id,
+      name: 'Default Webhook',
+      slug: null,
+      default_channel: null,
+      template_id: null,
+    });
+  }
+
+  // Create session token
+  const sessionToken = generateId(32);
+  await env.KV.put(`session:${sessionToken}`, JSON.stringify({
+    workspaceId: tokenResponse.team.id,
+    workspaceName: tokenResponse.team.name,
+    userId: tokenResponse.authed_user.id,
+    expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
+  }), { expirationTtl: 7 * 24 * 60 * 60 });
+
+  return Response.redirect(`${env.DASHBOARD_URL}/dashboard?token=${sessionToken}`, 302);
+}
+
+// ============================================
+// DASHBOARD API HANDLERS
+// ============================================
+
+// Auth middleware
+async function getSession(request: Request, env: Env): Promise<{ workspaceId: string; userId: string } | null> {
+  const authHeader = request.headers.get('Authorization');
+  if (!authHeader?.startsWith('Bearer ')) return null;
+  
+  const token = authHeader.slice(7);
+  const sessionData = await env.KV.get(`session:${token}`);
+  if (!sessionData) return null;
+  
+  const session = JSON.parse(sessionData);
+  if (session.expiresAt < Date.now()) {
+    await env.KV.delete(`session:${token}`);
+    return null;
+  }
+  
+  return { workspaceId: session.workspaceId, userId: session.userId };
+}
+
+async function handleListWebhooks(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  _params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const webhooks = await db.listWebhooks(env.DB, session.workspaceId);
+  
+  return jsonResponse({
+    success: true,
+    data: webhooks.map(w => ({
+      ...w,
+      webhook_url: `${env.APP_URL}/webhook/${w.id}`,
+    })),
+  });
+}
+
+async function handleCreateWebhook(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  _params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const body = await parseJsonBody<{ name: string; slug?: string; default_channel?: string }>(request);
+  if (!body?.name) {
+    return errorResponse('Name is required', 400);
+  }
+
+  // Check plan limits
+  const workspace = await db.getWorkspace(env.DB, session.workspaceId);
+  const webhookCount = await db.countWebhooks(env.DB, session.workspaceId);
+  const limits = { free: 1, pro: 10, enterprise: 100 };
+  const limit = limits[workspace?.plan || 'free'] || 1;
+
+  if (webhookCount >= limit) {
+    return errorResponse(`Webhook limit reached (${limit}). Upgrade your plan.`, 403);
+  }
+
+  const webhook = await db.createWebhook(env.DB, {
+    workspace_id: session.workspaceId,
+    name: body.name,
+    slug: body.slug || null,
+    default_channel: body.default_channel || null,
+    template_id: null,
+  });
+
+  return jsonResponse({
+    success: true,
+    data: {
+      ...webhook,
+      webhook_url: `${env.APP_URL}/webhook/${webhook.id}`,
+    },
+  }, 201);
+}
+
+async function handleGetWebhook(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const webhook = await db.getWebhook(env.DB, params.id);
+  if (!webhook || webhook.workspace_id !== session.workspaceId) {
+    return errorResponse('Webhook not found', 404);
+  }
+
+  return jsonResponse({
+    success: true,
+    data: {
+      ...webhook,
+      webhook_url: `${env.APP_URL}/webhook/${webhook.id}`,
+    },
+  });
+}
+
+async function handleUpdateWebhook(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const webhook = await db.getWebhook(env.DB, params.id);
+  if (!webhook || webhook.workspace_id !== session.workspaceId) {
+    return errorResponse('Webhook not found', 404);
+  }
+
+  const body = await parseJsonBody<Partial<{ name: string; slug: string; default_channel: string; is_active: boolean }>>(request);
+  if (!body) return errorResponse('Invalid request body', 400);
+
+  await db.updateWebhook(env.DB, params.id, {
+    name: body.name,
+    slug: body.slug,
+    default_channel: body.default_channel,
+    is_active: body.is_active !== undefined ? (body.is_active ? 1 : 0) : undefined,
+  });
+
+  // Invalidate cache
+  await db.invalidateWebhookCache(env.KV, params.id);
+
+  const updated = await db.getWebhook(env.DB, params.id);
+  return jsonResponse({ success: true, data: updated });
+}
+
+async function handleDeleteWebhook(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const webhook = await db.getWebhook(env.DB, params.id);
+  if (!webhook || webhook.workspace_id !== session.workspaceId) {
+    return errorResponse('Webhook not found', 404);
+  }
+
+  await db.deleteWebhook(env.DB, params.id);
+  await db.invalidateWebhookCache(env.KV, params.id);
+
+  return jsonResponse({ success: true });
+}
+
+async function handleListLogs(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const webhook = await db.getWebhook(env.DB, params.id);
+  if (!webhook || webhook.workspace_id !== session.workspaceId) {
+    return errorResponse('Webhook not found', 404);
+  }
+
+  const url = new URL(request.url);
+  const limit = Math.min(parseInt(url.searchParams.get('limit') || '50'), 100);
+  const offset = parseInt(url.searchParams.get('offset') || '0');
+
+  const logs = await db.listRequestLogs(env.DB, params.id, limit, offset);
+
+  return jsonResponse({ success: true, data: logs });
+}
+
+async function handleReplayLog(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const webhook = await db.getWebhook(env.DB, params.id);
+  if (!webhook || webhook.workspace_id !== session.workspaceId) {
+    return errorResponse('Webhook not found', 404);
+  }
+
+  // Check plan allows replay
+  const workspace = await db.getWorkspace(env.DB, session.workspaceId);
+  if (workspace?.plan === 'free') {
+    return errorResponse('Replay is a Pro feature', 403);
+  }
+
+  const log = await db.getRequestLog(env.DB, params.logId);
+  if (!log || log.webhook_id !== params.id) {
+    return errorResponse('Log not found', 404);
+  }
+
+  // Get payload (from D1 or R2)
+  let payload: any;
+  if (log.payload_r2_key) {
+    const r2Object = await env.PAYLOADS.get(log.payload_r2_key);
+    if (!r2Object) return errorResponse('Payload not found in storage', 404);
+    payload = JSON.parse(await r2Object.text());
+  } else if (log.payload) {
+    payload = JSON.parse(log.payload);
+  } else {
+    return errorResponse('No payload to replay', 400);
+  }
+
+  // Create a fake request and replay
+  const fakeRequest = new Request(`${env.APP_URL}/webhook/${params.id}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  return handleWebhookIngress(fakeRequest, env, ctx, { webhookId: params.id });
+}
+
+async function handleListChannels(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  _params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const workspace = await db.getWorkspace(env.DB, session.workspaceId);
+  if (!workspace) return errorResponse('Workspace not found', 404);
+
+  const token = await decryptToken(workspace.access_token, env.ENCRYPTION_KEY);
+  const slack = new SlackClient(token);
+
+  const result = await slack.listConversations();
+  if (!result.ok) {
+    return errorResponse('Failed to fetch channels', 500);
+  }
+
+  // Cache channel IDs
+  for (const channel of result.channels) {
+    await db.cacheChannelId(env.KV, session.workspaceId, channel.name, channel.id);
+  }
+
+  return jsonResponse({
+    success: true,
+    data: result.channels.map(c => ({
+      id: c.id,
+      name: c.name,
+      is_private: c.is_private,
+      is_member: c.is_member,
+    })),
+  });
+}
+
+// ============================================
+// ROUTE DEFINITIONS
+// ============================================
+
+// Webhook ingress
+route('POST', '/webhook/:webhookId', handleWebhookIngress);
+route('POST', '/webhook/:webhookId/:channel', handleWebhookIngress);
+
+// OAuth
+route('GET', '/auth/slack', handleOAuthStart);
+route('GET', '/auth/slack/callback', handleOAuthCallback);
+
+// Dashboard API
+route('GET', '/api/webhooks', handleListWebhooks);
+route('POST', '/api/webhooks', handleCreateWebhook);
+route('GET', '/api/webhooks/:id', handleGetWebhook);
+route('PATCH', '/api/webhooks/:id', handleUpdateWebhook);
+route('DELETE', '/api/webhooks/:id', handleDeleteWebhook);
+route('GET', '/api/webhooks/:id/logs', handleListLogs);
+route('POST', '/api/webhooks/:id/logs/:logId/replay', handleReplayLog);
+route('GET', '/api/channels', handleListChannels);
+
+// ============================================
+// MAIN HANDLER
+// ============================================
+
+export async function handleRequest(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext
+): Promise<Response> {
+  // Handle CORS preflight
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders() });
+  }
+
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  // Health check
+  if (path === '/health') {
+    return jsonResponse({ status: 'ok', timestamp: new Date().toISOString() });
+  }
+
+  // Route matching
+  const matched = matchRoute(request.method, path);
+  if (!matched) {
+    return errorResponse('Not found', 404);
+  }
+
+  try {
+    return await matched.handler(request, env, ctx, matched.params);
+  } catch (error) {
+    console.error('Request error:', error);
+    return errorResponse('Internal server error', 500);
+  }
+}

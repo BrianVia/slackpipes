@@ -1,0 +1,36 @@
+display_information:
+  name: SlackPipes
+  description: One webhook URL. Any Slack channel. Dynamic routing for your workspace.
+  background_color: "#7c3aed"
+  long_description: |
+    SlackPipes solves Slack's fundamental webhook limitation: one URL per channel.
+    Get a single webhook endpoint that can route messages to any channel in your
+    workspace via URL path, query parameter, header, or payload field.
+
+    Features:
+    • Dynamic channel routing
+    • Request logging with payload inspection
+    • Message replay for failed deliveries
+    • Rate limit handling with automatic retry
+    • Message templates for transforming JSON to Block Kit
+
+features:
+  bot_user:
+    display_name: SlackPipes
+    always_online: true
+
+oauth_config:
+  redirect_urls:
+    - https://api.slackpipes.com/auth/slack/callback
+    - http://localhost:8787/auth/slack/callback
+  scopes:
+    bot:
+      - chat:write
+      - chat:write.public
+      - channels:read
+      - groups:read
+
+settings:
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

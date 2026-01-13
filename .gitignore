@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.wrangler/
+
+# Local development
+.dev.vars
+.env
+.env.local
+.env.*.local
+
+# Cloudflare
+.mf/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Testing
+coverage/
+
+# Dashboard build
+dashboard/dist/
+dashboard/node_modules/

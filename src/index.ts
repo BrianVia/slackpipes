@@ -1,0 +1,78 @@
+import type { Env, QueueMessage } from './types';
+import { handleRequest } from './router';
+import { handleQueue, handleDeadLetterQueue } from './queue';
+
+export default {
+  // HTTP request handler
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext
+  ): Promise<Response> {
+    return handleRequest(request, env, ctx);
+  },
+
+  // Queue consumer handler
+  async queue(
+    batch: MessageBatch<QueueMessage>,
+    env: Env,
+    _ctx: ExecutionContext
+  ): Promise<void> {
+    // Check which queue this is
+    // The queue name is available in batch.queue
+    if (batch.queue === 'slack-dlq') {
+      await handleDeadLetterQueue(batch, env);
+    } else {
+      await handleQueue(batch, env);
+    }
+  },
+
+  // Scheduled handler (for cleanup tasks)
+  async scheduled(
+    _event: ScheduledEvent,
+    env: Env,
+    _ctx: ExecutionContext
+  ): Promise<void> {
+    // Run log cleanup based on cron trigger
+    // Configure in wrangler.toml: [triggers] crons = ["0 0 * * *"]
+    
+    // Clean up old logs based on plan
+    // Free: 1 day, Pro: 30 days, Enterprise: 90 days
+    const { results: workspaces } = await env.DB.prepare(
+      'SELECT id, plan FROM workspaces'
+    ).all<{ id: string; plan: string }>();
+
+    const retentionDays: Record<string, number> = {
+      free: 1,
+      pro: 30,
+      enterprise: 90,
+    };
+
+    for (const workspace of workspaces || []) {
+      const days = retentionDays[workspace.plan] || 1;
+      
+      // Get webhooks for this workspace
+      const { results: webhooks } = await env.DB.prepare(
+        'SELECT id FROM webhooks WHERE workspace_id = ?'
+      ).bind(workspace.id).all<{ id: string }>();
+
+      for (const webhook of webhooks || []) {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - days);
+        
+        // Delete old logs
+        await env.DB.prepare(
+          'DELETE FROM request_logs WHERE webhook_id = ? AND timestamp < ?'
+        ).bind(webhook.id, cutoff.toISOString()).run();
+        
+        // Clean up R2 payloads for deleted logs
+        // Note: This is a simplified approach; production should use R2 lifecycle rules
+      }
+    }
+
+    console.log('Scheduled cleanup completed');
+  },
+};
+
+// Re-export types for consumers
+export type { Env, QueueMessage } from './types';

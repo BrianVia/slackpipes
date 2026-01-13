@@ -1,0 +1,60 @@
+name = "slackpipe-api"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "production"
+APP_URL = "https://api.slackpipes.com"
+DASHBOARD_URL = "https://slackpipes.com"
+
+# Development overrides
+[env.development]
+vars = { ENVIRONMENT = "development" }
+
+# Production configuration
+[env.production]
+vars = { ENVIRONMENT = "production", APP_URL = "https://api.slackpipes.com", DASHBOARD_URL = "https://slackpipes.com" }
+routes = [
+  { pattern = "api.slackpipes.com/*", zone_name = "slackpipes.com" }
+]
+
+# KV Namespace for fast lookups
+[[kv_namespaces]]
+binding = "KV"
+id = "5b8dace7f2b4486c8a6316a6e59f6e8b"
+
+# D1 Database for relational data
+[[d1_databases]]
+binding = "DB"
+database_name = "slackpipe"
+database_id = "2ec3b0a7-5866-4205-85ae-ed19596304fd"
+
+# Queue for rate-limited Slack message delivery
+[[queues.producers]]
+binding = "SLACK_QUEUE"
+queue = "slack-messages"
+
+[[queues.consumers]]
+queue = "slack-messages"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 3
+dead_letter_queue = "slack-dlq"
+
+# Dead letter queue for failed messages
+[[queues.producers]]
+binding = "SLACK_DLQ"
+queue = "slack-dlq"
+
+# R2 bucket for large payload storage
+[[r2_buckets]]
+binding = "PAYLOADS"
+bucket_name = "slackpipe-payloads"
+
+# Secrets (set via `wrangler secret put`)
+# SLACK_CLIENT_ID
+# SLACK_CLIENT_SECRET
+# SLACK_SIGNING_SECRET
+# ENCRYPTION_KEY
+# SESSION_SECRET
