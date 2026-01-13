@@ -3,6 +3,7 @@ import { useState, createContext, useContext } from 'react';
 import { Landing } from './pages/Landing';
 import { Dashboard } from './pages/Dashboard';
 import { WebhookDetail } from './pages/WebhookDetail';
+import { Billing } from './pages/Billing';
 import { Install } from './pages/Install';
 
 // API configuration
@@ -121,6 +122,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <WebhookDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/billing"
+            element={
+              <ProtectedRoute>
+                <Billing />
               </ProtectedRoute>
             }
           />

@@ -11,13 +11,13 @@ import { generateId, generateWebhookId, decryptToken, getCurrentPeriod } from '.
 // Workspace operations
 export async function createWorkspace(
   db: D1Database,
-  workspace: Omit<Workspace, 'created_at' | 'updated_at'>
+  workspace: Omit<Workspace, 'created_at' | 'updated_at' | 'stripe_customer_id' | 'stripe_subscription_id' | 'subscription_status' | 'subscription_period_end' | 'auth_status' | 'auth_error'>
 ): Promise<Workspace> {
   const now = new Date().toISOString();
-  
+
   await db.prepare(`
-    INSERT INTO workspaces (id, name, domain, access_token, bot_user_id, installing_user_id, scopes, plan, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO workspaces (id, name, domain, access_token, bot_user_id, installing_user_id, scopes, plan, stripe_customer_id, stripe_subscription_id, subscription_status, subscription_period_end, auth_status, auth_error, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'none', NULL, 'valid', NULL, ?, ?)
   `).bind(
     workspace.id,
     workspace.name,
@@ -31,7 +31,17 @@ export async function createWorkspace(
     now
   ).run();
 
-  return { ...workspace, created_at: now, updated_at: now } as Workspace;
+  return {
+    ...workspace,
+    stripe_customer_id: null,
+    stripe_subscription_id: null,
+    subscription_status: 'none',
+    subscription_period_end: null,
+    auth_status: 'valid',
+    auth_error: null,
+    created_at: now,
+    updated_at: now,
+  } as Workspace;
 }
 
 export async function getWorkspace(db: D1Database, id: string): Promise<Workspace | null> {

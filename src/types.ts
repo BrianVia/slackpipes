@@ -2,29 +2,39 @@
 export interface Env {
   // KV Namespace
   KV: KVNamespace;
-  
+
   // D1 Database
   DB: D1Database;
-  
+
   // Queues
   SLACK_QUEUE: Queue<QueueMessage>;
   SLACK_DLQ: Queue<QueueMessage>;
-  
+
   // R2 Bucket
   PAYLOADS: R2Bucket;
-  
+
   // Environment variables
   ENVIRONMENT: 'development' | 'production';
   APP_URL: string;
   DASHBOARD_URL: string;
-  
+
   // Secrets
   SLACK_CLIENT_ID: string;
   SLACK_CLIENT_SECRET: string;
   SLACK_SIGNING_SECRET: string;
   ENCRYPTION_KEY: string;
   SESSION_SECRET: string;
+
+  // Stripe secrets
+  STRIPE_SECRET_KEY: string;
+  STRIPE_WEBHOOK_SECRET: string;
+  STRIPE_PRO_PRICE_ID: string;
+  STRIPE_ENTERPRISE_PRICE_ID: string;
 }
+
+// Subscription status types
+export type SubscriptionStatus = 'none' | 'active' | 'past_due' | 'canceled' | 'trialing';
+export type AuthStatus = 'valid' | 'invalid' | 'needs_reauth';
 
 // Database models
 export interface Workspace {
@@ -36,6 +46,14 @@ export interface Workspace {
   installing_user_id: string | null;
   scopes: string | null;
   plan: 'free' | 'pro' | 'enterprise';
+  // Stripe billing
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  subscription_status: SubscriptionStatus;
+  subscription_period_end: string | null;
+  // Auth validation
+  auth_status: AuthStatus;
+  auth_error: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -241,6 +259,7 @@ export interface CreateTemplateRequest {
 export interface PlanLimits {
   webhooks: number;
   messagesPerMonth: number;
+  requestsPerMinute: number;
   logRetentionDays: number;
   templates: number;
   customSlug: boolean;
@@ -251,6 +270,7 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
   free: {
     webhooks: 1,
     messagesPerMonth: 1000,
+    requestsPerMinute: 10,
     logRetentionDays: 1,
     templates: 0,
     customSlug: false,
@@ -259,6 +279,7 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
   pro: {
     webhooks: 10,
     messagesPerMonth: 50000,
+    requestsPerMinute: 100,
     logRetentionDays: 30,
     templates: 20,
     customSlug: true,
@@ -267,9 +288,26 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
   enterprise: {
     webhooks: 100,
     messagesPerMonth: 500000,
+    requestsPerMinute: 1000,
     logRetentionDays: 90,
     templates: 100,
     customSlug: true,
     replay: true,
   },
 };
+
+// Quota check result
+export interface QuotaCheckResult {
+  allowed: boolean;
+  used: number;
+  limit: number;
+  remaining: number;
+}
+
+// Rate limit result
+export interface RateLimitResult {
+  allowed: boolean;
+  limit: number;
+  remaining: number;
+  resetAt: number;
+}

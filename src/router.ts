@@ -1,6 +1,9 @@
 import type { Env, WebhookPayload, QueueMessage, SlackMessage } from './types';
 import { SlackClient, SlackOAuth } from './slack';
 import * as db from './db';
+import { checkQuota, getUsageAndLimits } from './quota';
+import { checkRateLimit, rateLimitResponse } from './ratelimit';
+import { StripeClient, verifyStripeSignature, mapStripeStatus, getPlanFromPriceId } from './stripe';
 import {
   jsonResponse,
   errorResponse,
@@ -71,13 +74,33 @@ async function handleWebhookIngress(
 
   // Get webhook config (with caching)
   const webhook = await db.getWebhookWithCache(env.DB, env.KV, webhookId, env.ENCRYPTION_KEY);
-  
+
   if (!webhook) {
     return errorResponse('Webhook not found or inactive', 404);
   }
 
   if (!webhook.isActive) {
     return errorResponse('Webhook is disabled', 403);
+  }
+
+  // Get workspace for plan info
+  const workspace = await db.getWorkspace(env.DB, webhook.workspaceId);
+  const effectivePlan = workspace?.subscription_status === 'active' ? workspace.plan : 'free';
+
+  // Check rate limit
+  const rateLimitResult = await checkRateLimit(env.KV, webhook.workspaceId, effectivePlan);
+  if (!rateLimitResult.allowed) {
+    return rateLimitResponse(rateLimitResult);
+  }
+
+  // Check quota
+  const quotaResult = await checkQuota(env.DB, env.KV, webhook.workspaceId);
+  if (!quotaResult.allowed) {
+    return errorResponse(
+      `Monthly message quota exceeded (${quotaResult.used}/${quotaResult.limit}). Upgrade your plan at ${env.DASHBOARD_URL}/billing`,
+      429,
+      'QUOTA_EXCEEDED'
+    );
   }
 
   // Parse payload
@@ -556,6 +579,229 @@ async function handleListChannels(
 }
 
 // ============================================
+// BILLING API HANDLERS
+// ============================================
+
+async function handleGetSubscription(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  _params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const workspace = await db.getWorkspace(env.DB, session.workspaceId);
+  if (!workspace) return errorResponse('Workspace not found', 404);
+
+  const { plan, limits, usage } = await getUsageAndLimits(env.DB, session.workspaceId);
+
+  return jsonResponse({
+    success: true,
+    data: {
+      plan,
+      subscription_status: workspace.subscription_status,
+      subscription_period_end: workspace.subscription_period_end,
+      auth_status: workspace.auth_status,
+      auth_error: workspace.auth_error,
+      limits,
+      usage,
+    },
+  });
+}
+
+async function handleCreateCheckoutSession(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  _params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const body = await parseJsonBody<{ plan: 'pro' | 'enterprise' }>(request);
+  if (!body?.plan || !['pro', 'enterprise'].includes(body.plan)) {
+    return errorResponse('Invalid plan. Must be "pro" or "enterprise".', 400);
+  }
+
+  const workspace = await db.getWorkspace(env.DB, session.workspaceId);
+  if (!workspace) return errorResponse('Workspace not found', 404);
+
+  const stripe = new StripeClient(env.STRIPE_SECRET_KEY);
+
+  // Create or get Stripe customer
+  let customerId = workspace.stripe_customer_id;
+  if (!customerId) {
+    const customer = await stripe.createCustomer({
+      name: workspace.name,
+      metadata: { workspace_id: workspace.id },
+    });
+    customerId = customer.id;
+    await db.updateWorkspace(env.DB, workspace.id, { stripe_customer_id: customerId });
+  }
+
+  // Get price ID for plan
+  const priceId = body.plan === 'enterprise'
+    ? env.STRIPE_ENTERPRISE_PRICE_ID
+    : env.STRIPE_PRO_PRICE_ID;
+
+  const checkoutSession = await stripe.createCheckoutSession({
+    customer: customerId,
+    priceId,
+    successUrl: `${env.DASHBOARD_URL}/billing?success=true`,
+    cancelUrl: `${env.DASHBOARD_URL}/billing?canceled=true`,
+    metadata: { workspace_id: workspace.id },
+  });
+
+  return jsonResponse({
+    success: true,
+    data: { url: checkoutSession.url },
+  });
+}
+
+async function handleCreatePortalSession(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  _params: Record<string, string>
+): Promise<Response> {
+  const session = await getSession(request, env);
+  if (!session) return errorResponse('Unauthorized', 401);
+
+  const workspace = await db.getWorkspace(env.DB, session.workspaceId);
+  if (!workspace?.stripe_customer_id) {
+    return errorResponse('No billing account found. Subscribe to a plan first.', 404);
+  }
+
+  const stripe = new StripeClient(env.STRIPE_SECRET_KEY);
+  const portalSession = await stripe.createPortalSession({
+    customer: workspace.stripe_customer_id,
+    returnUrl: `${env.DASHBOARD_URL}/billing`,
+  });
+
+  return jsonResponse({
+    success: true,
+    data: { url: portalSession.url },
+  });
+}
+
+// ============================================
+// STRIPE WEBHOOK HANDLER
+// ============================================
+
+async function handleStripeWebhook(
+  request: Request,
+  env: Env,
+  _ctx: ExecutionContext,
+  _params: Record<string, string>
+): Promise<Response> {
+  const signature = request.headers.get('Stripe-Signature');
+  if (!signature) {
+    return errorResponse('Missing Stripe signature', 400);
+  }
+
+  const payload = await request.text();
+  const isValid = await verifyStripeSignature(payload, signature, env.STRIPE_WEBHOOK_SECRET);
+
+  if (!isValid) {
+    return errorResponse('Invalid Stripe signature', 401);
+  }
+
+  const event = JSON.parse(payload) as { type: string; data: { object: any } };
+
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const session = event.data.object;
+      const workspaceId = session.metadata?.workspace_id;
+
+      if (workspaceId && session.subscription) {
+        // Determine plan from price
+        const stripe = new StripeClient(env.STRIPE_SECRET_KEY);
+        const subscription = await stripe.getSubscription(session.subscription);
+        const priceId = subscription.items.data[0]?.price?.id;
+        const plan = getPlanFromPriceId(
+          priceId,
+          env.STRIPE_PRO_PRICE_ID,
+          env.STRIPE_ENTERPRISE_PRICE_ID
+        );
+
+        await db.updateWorkspace(env.DB, workspaceId, {
+          stripe_customer_id: session.customer,
+          stripe_subscription_id: session.subscription,
+          subscription_status: 'active',
+          subscription_period_end: new Date(subscription.current_period_end * 1000).toISOString(),
+          plan,
+        });
+
+        // Invalidate cached webhooks for this workspace
+        const webhooks = await db.listWebhooks(env.DB, workspaceId);
+        for (const webhook of webhooks) {
+          await db.invalidateWebhookCache(env.KV, webhook.id);
+        }
+      }
+      break;
+    }
+
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted': {
+      const subscription = event.data.object;
+
+      // Find workspace by subscription ID
+      const workspace = await env.DB.prepare(
+        'SELECT id FROM workspaces WHERE stripe_subscription_id = ?'
+      ).bind(subscription.id).first<{ id: string }>();
+
+      if (workspace) {
+        const status = mapStripeStatus(subscription.status);
+        const isActive = status === 'active';
+
+        // Determine plan from price if still active
+        let plan: 'free' | 'pro' | 'enterprise' = 'free';
+        if (isActive && subscription.items?.data?.[0]?.price?.id) {
+          plan = getPlanFromPriceId(
+            subscription.items.data[0].price.id,
+            env.STRIPE_PRO_PRICE_ID,
+            env.STRIPE_ENTERPRISE_PRICE_ID
+          );
+        }
+
+        await db.updateWorkspace(env.DB, workspace.id, {
+          subscription_status: status as any,
+          subscription_period_end: subscription.current_period_end
+            ? new Date(subscription.current_period_end * 1000).toISOString()
+            : null,
+          plan,
+        });
+
+        // Invalidate cached webhooks
+        const webhooks = await db.listWebhooks(env.DB, workspace.id);
+        for (const webhook of webhooks) {
+          await db.invalidateWebhookCache(env.KV, webhook.id);
+        }
+      }
+      break;
+    }
+
+    case 'invoice.payment_failed': {
+      const invoice = event.data.object;
+
+      const workspace = await env.DB.prepare(
+        'SELECT id FROM workspaces WHERE stripe_customer_id = ?'
+      ).bind(invoice.customer).first<{ id: string }>();
+
+      if (workspace) {
+        await db.updateWorkspace(env.DB, workspace.id, {
+          subscription_status: 'past_due',
+        });
+      }
+      break;
+    }
+  }
+
+  return jsonResponse({ received: true });
+}
+
+// ============================================
 // ROUTE DEFINITIONS
 // ============================================
 
@@ -576,6 +822,14 @@ route('DELETE', '/api/webhooks/:id', handleDeleteWebhook);
 route('GET', '/api/webhooks/:id/logs', handleListLogs);
 route('POST', '/api/webhooks/:id/logs/:logId/replay', handleReplayLog);
 route('GET', '/api/channels', handleListChannels);
+
+// Billing
+route('GET', '/api/billing/subscription', handleGetSubscription);
+route('POST', '/api/billing/checkout', handleCreateCheckoutSession);
+route('POST', '/api/billing/portal', handleCreatePortalSession);
+
+// Stripe webhook
+route('POST', '/stripe/webhook', handleStripeWebhook);
 
 // ============================================
 // MAIN HANDLER

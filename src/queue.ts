@@ -1,7 +1,11 @@
 import type { Env, QueueMessage } from './types';
 import { SlackClient, shouldRetry, calculateBackoff } from './slack';
 import * as db from './db';
+import { invalidateQuotaCache } from './quota';
 import { safeStringify, Timer } from './utils';
+
+// Auth errors that indicate token needs to be refreshed
+const AUTH_ERRORS = ['token_revoked', 'invalid_auth', 'account_inactive', 'missing_scope', 'token_expired'];
 
 // Queue consumer for Slack message delivery
 export async function handleQueue(
@@ -44,10 +48,13 @@ export async function handleQueue(
           slack_response: safeStringify(result),
           duration_ms: timer.elapsed(),
         });
-        
+
         // Increment message count for billing
         await db.incrementUsage(env.DB, queueMsg.workspaceId, 'message_count');
-        
+
+        // Invalidate quota cache since usage changed
+        await invalidateQuotaCache(env.KV, queueMsg.workspaceId);
+
         message.ack();
       } else if (result.error && shouldRetry(result.error)) {
         // Retryable error (rate limit, temporary failure)
@@ -75,6 +82,21 @@ export async function handleQueue(
         }
       } else {
         // Permanent failure (invalid channel, no permission, etc.)
+
+        // Check for auth errors that require re-authentication
+        if (result.error && AUTH_ERRORS.includes(result.error)) {
+          await db.updateWorkspace(env.DB, queueMsg.workspaceId, {
+            auth_status: 'needs_reauth',
+            auth_error: result.error,
+          });
+
+          // Invalidate all webhook caches for this workspace
+          const webhooks = await db.listWebhooks(env.DB, queueMsg.workspaceId);
+          for (const webhook of webhooks) {
+            await db.invalidateWebhookCache(env.KV, webhook.id);
+          }
+        }
+
         await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
           status: 'failed',
           slack_response: safeStringify(result),

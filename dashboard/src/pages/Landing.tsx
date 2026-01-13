@@ -220,11 +220,11 @@ export function Landing() {
                   </li>
                   <li className="flex items-center gap-3 text-stone-600">
                     <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
-                    24-hour log retention
+                    1 webhook
                   </li>
                   <li className="flex items-center gap-3 text-stone-600">
                     <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
-                    Unlimited webhooks
+                    24-hour log retention
                   </li>
                 </ul>
                 <button
@@ -243,7 +243,7 @@ export function Landing() {
                 <div className="mb-6">
                   <h3 className="font-semibold text-stone-900 mb-1">Pro</h3>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-bold text-stone-900">$15</span>
+                    <span className="text-4xl font-bold text-stone-900">$19</span>
                     <span className="text-stone-500">/mo</span>
                   </div>
                 </div>
@@ -254,11 +254,11 @@ export function Landing() {
                   </li>
                   <li className="flex items-center gap-3 text-stone-600">
                     <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
-                    30-day log retention
+                    10 webhooks
                   </li>
                   <li className="flex items-center gap-3 text-stone-600">
                     <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
-                    Message templates
+                    30-day log retention
                   </li>
                   <li className="flex items-center gap-3 text-stone-600">
                     <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
@@ -278,7 +278,7 @@ export function Landing() {
                 <div className="mb-6">
                   <h3 className="font-semibold text-stone-900 mb-1">Enterprise</h3>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-bold text-stone-900">$49</span>
+                    <span className="text-4xl font-bold text-stone-900">$99</span>
                     <span className="text-stone-500">/mo</span>
                   </div>
                 </div>
@@ -289,11 +289,11 @@ export function Landing() {
                   </li>
                   <li className="flex items-center gap-3 text-stone-600">
                     <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
-                    90-day log retention
+                    100 webhooks
                   </li>
                   <li className="flex items-center gap-3 text-stone-600">
                     <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
-                    Custom domains
+                    90-day log retention
                   </li>
                   <li className="flex items-center gap-3 text-stone-600">
                     <Check className="w-4 h-4 text-green-600 flex-shrink-0" />

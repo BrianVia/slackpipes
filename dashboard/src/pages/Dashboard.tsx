@@ -10,7 +10,8 @@ import {
   ToggleLeft,
   ToggleRight,
   LogOut,
-  Trash2
+  Trash2,
+  CreditCard
 } from 'lucide-react';
 
 interface WebhookData {
@@ -116,13 +117,22 @@ export function Dashboard() {
               </div>
               <span className="font-semibold text-[var(--color-charcoal)]">SlackPipes</span>
             </div>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition"
-            >
-              <LogOut className="w-4 h-4" />
-              <span className="text-sm">Logout</span>
-            </button>
+            <div className="flex items-center gap-4">
+              <Link
+                to="/billing"
+                className="flex items-center gap-2 text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition"
+              >
+                <CreditCard className="w-4 h-4" />
+                <span className="text-sm">Billing</span>
+              </Link>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-2 text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition"
+              >
+                <LogOut className="w-4 h-4" />
+                <span className="text-sm">Logout</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>

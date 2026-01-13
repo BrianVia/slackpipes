@@ -11,6 +11,14 @@ CREATE TABLE IF NOT EXISTS workspaces (
   installing_user_id TEXT,                -- Who installed
   scopes TEXT,                            -- Comma-separated scopes
   plan TEXT DEFAULT 'free',               -- free, pro, enterprise
+  -- Stripe billing
+  stripe_customer_id TEXT,                -- cus_xxx
+  stripe_subscription_id TEXT,            -- sub_xxx
+  subscription_status TEXT DEFAULT 'none', -- none, active, past_due, canceled, trialing
+  subscription_period_end TEXT,           -- ISO timestamp
+  -- Auth validation
+  auth_status TEXT DEFAULT 'valid',       -- valid, invalid, needs_reauth
+  auth_error TEXT,                        -- Last auth error message
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
@@ -79,6 +87,8 @@ CREATE INDEX IF NOT EXISTS idx_request_logs_webhook ON request_logs(webhook_id);
 CREATE INDEX IF NOT EXISTS idx_request_logs_timestamp ON request_logs(timestamp);
 CREATE INDEX IF NOT EXISTS idx_request_logs_status ON request_logs(status);
 CREATE INDEX IF NOT EXISTS idx_usage_workspace_period ON usage(workspace_id, period);
+CREATE INDEX IF NOT EXISTS idx_workspaces_stripe_customer ON workspaces(stripe_customer_id);
+CREATE INDEX IF NOT EXISTS idx_workspaces_subscription ON workspaces(stripe_subscription_id);
 
 -- Trigger to update updated_at on workspaces
 CREATE TRIGGER IF NOT EXISTS update_workspace_timestamp 
