@@ -9,13 +9,13 @@ export class SlackClient {
     this.token = token;
   }
 
-  private async request<T>(
+  private async request<T extends { ok: boolean; error?: string }>(
     method: string,
     endpoint: string,
     body?: object
   ): Promise<T> {
     const url = `${SLACK_API_BASE}/${endpoint}`;
-    
+
     const response = await fetch(url, {
       method,
       headers: {
@@ -25,8 +25,17 @@ export class SlackClient {
       body: body ? JSON.stringify(body) : undefined,
     });
 
+    // Handle 429 rate limit specifically - return structured error for retry logic
+    if (response.status === 429) {
+      const retryAfter = response.headers.get('Retry-After');
+      console.warn(`Slack rate limited. Retry-After: ${retryAfter}s`);
+      return { ok: false, error: 'rate_limited', retryAfter: retryAfter ? parseInt(retryAfter) : undefined } as unknown as T;
+    }
+
+    // Handle other HTTP errors
     if (!response.ok) {
-      throw new Error(`Slack API error: ${response.status} ${response.statusText}`);
+      console.error(`Slack API HTTP error: ${response.status} ${response.statusText}`);
+      return { ok: false, error: `http_error_${response.status}` } as unknown as T;
     }
 
     return response.json() as Promise<T>;
@@ -51,13 +60,14 @@ export class SlackClient {
       is_member: boolean;
     }>;
     response_metadata?: { next_cursor: string };
+    error?: string;
   }> {
     const params = new URLSearchParams({
       types: options.types || 'public_channel,private_channel',
       limit: String(options.limit || 100),
       exclude_archived: 'true',
     });
-    
+
     if (options.cursor) {
       params.set('cursor', options.cursor);
     }
@@ -67,6 +77,11 @@ export class SlackClient {
         'Authorization': `Bearer ${this.token}`,
       },
     });
+
+    if (!response.ok) {
+      console.error(`Slack conversations.list HTTP error: ${response.status}`);
+      return { ok: false, channels: [], error: `http_error_${response.status}` };
+    }
 
     return response.json();
   }
@@ -78,12 +93,17 @@ export class SlackClient {
     error?: string;
   }> {
     const params = new URLSearchParams({ channel });
-    
+
     const response = await fetch(`${SLACK_API_BASE}/conversations.info?${params}`, {
       headers: {
         'Authorization': `Bearer ${this.token}`,
       },
     });
+
+    if (!response.ok) {
+      console.error(`Slack conversations.info HTTP error: ${response.status}`);
+      return { ok: false, error: `http_error_${response.status}` };
+    }
 
     return response.json();
   }
@@ -109,6 +129,11 @@ export class SlackClient {
         'Authorization': `Bearer ${this.token}`,
       },
     });
+
+    if (!response.ok) {
+      console.error(`Slack auth.test HTTP error: ${response.status}`);
+      return { ok: false, error: `http_error_${response.status}` };
+    }
 
     return response.json();
   }
