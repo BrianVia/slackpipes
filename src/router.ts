@@ -1,4 +1,5 @@
 import type { Env, WebhookPayload, QueueMessage, SlackMessage } from './types';
+import { PLAN_LIMITS } from './types';
 import { SlackClient, SlackOAuth } from './slack';
 import * as db from './db';
 import { checkQuota, getUsageAndLimits } from './quota';
@@ -380,11 +381,11 @@ async function handleCreateWebhook(
     return errorResponse('Name is required', 400);
   }
 
-  // Check plan limits
+  // Check plan limits using centralized PLAN_LIMITS
   const workspace = await db.getWorkspace(env.DB, session.workspaceId);
   const webhookCount = await db.countWebhooks(env.DB, session.workspaceId);
-  const limits = { free: 1, pro: 10, enterprise: 100 };
-  const limit = limits[workspace?.plan || 'free'] || 1;
+  const plan = workspace?.plan || 'free';
+  const limit = PLAN_LIMITS[plan]?.webhooks ?? PLAN_LIMITS.free.webhooks;
 
   if (webhookCount >= limit) {
     return errorResponse(`Webhook limit reached (${limit}). Upgrade your plan.`, 403);
