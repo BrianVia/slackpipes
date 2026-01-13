@@ -115,26 +115,24 @@ export class StripeClient {
 
 /**
  * Verify Stripe webhook signature using Web Crypto API.
+ * Uses constant-time comparison to prevent timing attacks.
  */
 export async function verifyStripeSignature(
   payload: string,
   signature: string,
   secret: string
 ): Promise<boolean> {
-  // Parse signature header
-  const parts = signature.split(',').reduce(
-    (acc, part) => {
-      const [key, value] = part.split('=');
-      acc[key] = value;
-      return acc;
-    },
-    {} as Record<string, string>
-  );
+  // Parse signature header - collect ALL v1 signatures (Stripe may include multiple)
+  let timestamp: string | undefined;
+  const v1Signatures: string[] = [];
 
-  const timestamp = parts['t'];
-  const v1Signature = parts['v1'];
+  for (const part of signature.split(',')) {
+    const [key, value] = part.split('=');
+    if (key === 't') timestamp = value;
+    if (key === 'v1') v1Signatures.push(value);
+  }
 
-  if (!timestamp || !v1Signature) return false;
+  if (!timestamp || v1Signatures.length === 0) return false;
 
   // Check timestamp is within 5 minutes
   const now = Math.floor(Date.now() / 1000);
@@ -153,11 +151,44 @@ export async function verifyStripeSignature(
   );
 
   const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(signedPayload));
-  const expectedSig = Array.from(new Uint8Array(sig))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  const expectedSigBytes = new Uint8Array(sig);
 
-  return v1Signature === expectedSig;
+  // Check against any v1 signature using constant-time comparison
+  for (const v1Sig of v1Signatures) {
+    const providedSigBytes = hexToBytes(v1Sig);
+    if (providedSigBytes && timingSafeEqual(expectedSigBytes, providedSigBytes)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Convert hex string to Uint8Array.
+ */
+function hexToBytes(hex: string): Uint8Array | null {
+  if (hex.length % 2 !== 0) return null;
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < hex.length; i += 2) {
+    const byte = parseInt(hex.substring(i, i + 2), 16);
+    if (isNaN(byte)) return null;
+    bytes[i / 2] = byte;
+  }
+  return bytes;
+}
+
+/**
+ * Constant-time comparison to prevent timing attacks.
+ */
+function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+
+  let result = 0;
+  for (let i = 0; i < a.length; i++) {
+    result |= a[i] ^ b[i];
+  }
+  return result === 0;
 }
 
 /**
