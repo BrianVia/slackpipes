@@ -128,14 +128,33 @@ async function handleWebhookIngress(
     return errorResponse('No channel specified and no default channel configured', 400);
   }
 
-  // Validate channel format
-  if (!isValidChannelId(channel) && !channel.startsWith('#')) {
-    // Might be a channel name, try to resolve
-    const cachedId = await db.getCachedChannelId(env.KV, webhook.workspaceId, channel.replace('#', ''));
+  // Validate and resolve channel format
+  if (isValidChannelId(channel)) {
+    // Valid channel ID like C0123ABC - use as-is
+  } else if (channel.startsWith('#')) {
+    // Channel name with # prefix - try to resolve from cache
+    const channelName = channel.slice(1);
+    const cachedId = await db.getCachedChannelId(env.KV, webhook.workspaceId, channelName);
     if (cachedId) {
       channel = cachedId;
     }
-    // If not cached, Slack will resolve it (or fail)
+    // If not cached, Slack will resolve #channel syntax
+  } else if (/^[a-z0-9_-]{1,80}$/.test(channel)) {
+    // Valid channel name without # - try cache, then let Slack resolve
+    const cachedId = await db.getCachedChannelId(env.KV, webhook.workspaceId, channel);
+    if (cachedId) {
+      channel = cachedId;
+    } else {
+      // Prepend # for Slack to resolve
+      channel = `#${channel}`;
+    }
+  } else {
+    // Invalid format - reject with helpful error
+    return errorResponse(
+      `Invalid channel format: "${channel}". Use a channel ID (C0123ABC), name (#general), or lowercase name (general).`,
+      400,
+      'INVALID_CHANNEL'
+    );
   }
 
   // Build Slack message
