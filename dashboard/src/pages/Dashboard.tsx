@@ -11,7 +11,11 @@ import {
   ToggleRight,
   LogOut,
   Trash2,
-  CreditCard
+  CreditCard,
+  Send,
+  Zap,
+  CheckCircle,
+  XCircle
 } from 'lucide-react';
 
 interface WebhookData {
@@ -34,6 +38,13 @@ export function Dashboard() {
   const [newWebhookName, setNewWebhookName] = useState('');
   const [creating, setCreating] = useState(false);
 
+  // Quick test state
+  const [testChannel, setTestChannel] = useState('general');
+  const [testMessage, setTestMessage] = useState('Hello from SlackPipes! 🎉');
+  const [sendingTest, setSendingTest] = useState(false);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [showQuickTest, setShowQuickTest] = useState(true);
+
   useEffect(() => {
     loadWebhooks();
   }, []);
@@ -46,6 +57,39 @@ export function Dashboard() {
       console.error('Failed to load webhooks:', error);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function sendTestMessage() {
+    if (!testChannel.trim() || !testMessage.trim() || webhooks.length === 0) return;
+
+    setSendingTest(true);
+    setTestResult(null);
+
+    const webhook = webhooks.find(w => w.is_active) || webhooks[0];
+
+    try {
+      const response = await fetch(webhook.webhook_url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-SlackPipes-Channel': testChannel.trim(),
+        },
+        body: JSON.stringify({
+          text: testMessage,
+        }),
+      });
+
+      if (response.ok) {
+        setTestResult({ success: true, message: 'Message sent successfully!' });
+      } else {
+        const data = await response.json().catch(() => ({}));
+        setTestResult({ success: false, message: data.error || `Failed with status ${response.status}` });
+      }
+    } catch (error) {
+      setTestResult({ success: false, message: error instanceof Error ? error.message : 'Network error' });
+    } finally {
+      setSendingTest(false);
     }
   }
 
@@ -148,6 +192,96 @@ export function Dashboard() {
             New Webhook
           </button>
         </div>
+
+        {/* Quick Test Section */}
+        {!loading && webhooks.length > 0 && (
+          <div className="mb-8">
+            <button
+              onClick={() => setShowQuickTest(!showQuickTest)}
+              className="flex items-center gap-2 text-sm text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition mb-3"
+            >
+              <Zap className="w-4 h-4" />
+              <span>Quick Test</span>
+              <span className={`transform transition ${showQuickTest ? 'rotate-180' : ''}`}>▾</span>
+            </button>
+
+            {showQuickTest && (
+              <div className="bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 rounded-xl p-6">
+                <div className="flex items-start gap-6">
+                  <div className="flex-1 space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-[var(--color-charcoal)] mb-2">
+                        Channel
+                      </label>
+                      <input
+                        type="text"
+                        value={testChannel}
+                        onChange={e => setTestChannel(e.target.value)}
+                        placeholder="general or C0123ABC456"
+                        className="w-full px-4 py-2 bg-white border border-[var(--color-border)] rounded-lg text-[var(--color-charcoal)] placeholder-[var(--color-stone)] focus:outline-none focus:border-[var(--color-orange)] focus:ring-2 focus:ring-[var(--color-orange)]/20"
+                      />
+                      <p className="mt-1 text-xs text-[var(--color-stone)]">
+                        Enter a channel name (without #) or channel ID
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-[var(--color-charcoal)] mb-2">
+                        Message
+                      </label>
+                      <input
+                        type="text"
+                        value={testMessage}
+                        onChange={e => setTestMessage(e.target.value)}
+                        placeholder="Hello from SlackPipes!"
+                        className="w-full px-4 py-2 bg-white border border-[var(--color-border)] rounded-lg text-[var(--color-charcoal)] placeholder-[var(--color-stone)] focus:outline-none focus:border-[var(--color-orange)] focus:ring-2 focus:ring-[var(--color-orange)]/20"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <button
+                        onClick={sendTestMessage}
+                        disabled={sendingTest || !testChannel.trim() || !testMessage.trim()}
+                        className="flex items-center gap-2 px-4 py-2 bg-[var(--color-orange)] text-white rounded-lg font-medium hover:bg-orange-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {sendingTest ? (
+                          <>
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            Sending...
+                          </>
+                        ) : (
+                          <>
+                            <Send className="w-4 h-4" />
+                            Send Test
+                          </>
+                        )}
+                      </button>
+
+                      {testResult && (
+                        <div className={`flex items-center gap-2 text-sm ${
+                          testResult.success ? 'text-emerald-600' : 'text-red-600'
+                        }`}>
+                          {testResult.success ? (
+                            <CheckCircle className="w-4 h-4" />
+                          ) : (
+                            <XCircle className="w-4 h-4" />
+                          )}
+                          {testResult.message}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="hidden lg:block w-64 text-sm text-[var(--color-stone)] space-y-2 border-l border-orange-200 pl-6">
+                    <p className="font-medium text-[var(--color-charcoal)]">How it works</p>
+                    <p>This sends a test message via your first active webhook to the selected channel.</p>
+                    <p>The message is sent using the <code className="bg-white px-1 rounded">X-SlackPipes-Channel</code> header for routing.</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {loading ? (
           <div className="flex items-center justify-center py-20">

@@ -109,7 +109,7 @@ async function handleWebhookIngress(
   }
 
   // Resolve channel (priority: header > path > query > body > default)
-  let channel = request.headers.get('X-SlackPipe-Channel')
+  let channel = request.headers.get('X-SlackPipes-Channel')
     || pathChannel
     || new URL(request.url).searchParams.get('channel')
     || payload.channel
