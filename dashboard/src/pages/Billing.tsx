@@ -10,26 +10,7 @@ import {
   Zap,
   RefreshCw
 } from 'lucide-react';
-
-interface BillingData {
-  plan: string;
-  subscription_status: string;
-  subscription_period_end: string | null;
-  auth_status: string;
-  auth_error: string | null;
-  limits: {
-    webhooks: number;
-    messagesPerMonth: number;
-    requestsPerMinute: number;
-    logRetentionDays: number;
-    templates: number;
-    customSlug: boolean;
-  };
-  usage: {
-    messages: number;
-    webhooks: number;
-  };
-}
+import type { BillingData } from '../types';
 
 export function Billing() {
   const [searchParams] = useSearchParams();

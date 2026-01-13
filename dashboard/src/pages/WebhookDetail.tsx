@@ -13,33 +13,7 @@ import {
   Send
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-
-interface WebhookData {
-  id: string;
-  name: string;
-  slug: string | null;
-  default_channel: string | null;
-  is_active: number;
-  webhook_url: string;
-  created_at: string;
-}
-
-interface RequestLog {
-  id: string;
-  timestamp: string;
-  method: string;
-  channel: string | null;
-  status: 'pending' | 'queued' | 'delivered' | 'failed' | 'rate_limited';
-  duration_ms: number | null;
-  error: string | null;
-}
-
-interface Channel {
-  id: string;
-  name: string;
-  is_private: boolean;
-  is_member: boolean;
-}
+import type { WebhookData, RequestLog, Channel } from '../types';
 
 export function WebhookDetail() {
   const { id } = useParams<{ id: string }>();

@@ -17,23 +17,7 @@ import {
   CheckCircle,
   XCircle
 } from 'lucide-react';
-
-interface WebhookData {
-  id: string;
-  name: string;
-  slug: string | null;
-  default_channel: string | null;
-  is_active: number;
-  webhook_url: string;
-  created_at: string;
-}
-
-interface Channel {
-  id: string;
-  name: string;
-  is_private: boolean;
-  is_member: boolean;
-}
+import type { WebhookData, Channel } from '../types';
 
 export function Dashboard() {
   const { setToken } = useAuth();
