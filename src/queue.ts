@@ -57,13 +57,14 @@ export async function handleQueue(
         message.ack();
       } else if (result.error && shouldRetry(result.error)) {
         // Retryable error (rate limit, temporary failure)
-        const newAttempts = queueMsg.attempts + 1;
-        
-        if (newAttempts >= 5) {
+        // Use message.attempts from Cloudflare Queues, not our own counter
+        const attempts = message.attempts;
+
+        if (attempts >= 5) {
           // Max retries reached
           await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
             status: 'failed',
-            error: `Max retries exceeded: ${result.error}`,
+            error: `Max retries exceeded (${attempts} attempts): ${result.error}`,
             duration_ms: timer.elapsed(),
           });
           message.ack();
@@ -72,9 +73,9 @@ export async function handleQueue(
           await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
             status: 'rate_limited',
           });
-          
+
           // Retry with exponential backoff
-          const delay = calculateBackoff(newAttempts);
+          const delay = calculateBackoff(attempts);
           message.retry({ delaySeconds: Math.ceil(delay / 1000) });
         }
       } else {
@@ -124,18 +125,19 @@ export async function handleDeadLetterQueue(
 ): Promise<void> {
   for (const message of batch.messages) {
     const queueMsg = message.body;
-    
+
+    // Use message.attempts from Cloudflare Queues for accurate attempt count
     console.error('Dead letter message:', {
       webhookId: queueMsg.webhookId,
       requestLogId: queueMsg.requestLogId,
-      attempts: queueMsg.attempts,
+      attempts: message.attempts,
       channel: queueMsg.channel,
     });
 
     // Update the request log
     await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
       status: 'failed',
-      error: 'Message moved to dead letter queue after max retries',
+      error: `Message moved to dead letter queue after ${message.attempts} attempts`,
     });
 
     message.ack();
