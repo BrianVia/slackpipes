@@ -30,7 +30,7 @@ export function Privacy() {
             <ul className="list-disc pl-6 space-y-2 mt-2">
               <li><strong>Slack Workspace Information:</strong> Your workspace ID, name, and the OAuth access token needed to send messages on your behalf.</li>
               <li><strong>Webhook Data:</strong> The webhook configurations you create, including names, default channels, and message templates.</li>
-              <li><strong>Request Logs:</strong> Incoming webhook payloads, delivery status, and any error messages. Log retention varies by plan (1-90 days).</li>
+              <li><strong>Request Metadata:</strong> Delivery status, target channel, timing, and error messages. <strong>We do not store message content or payloads.</strong></li>
               <li><strong>Usage Metrics:</strong> Message counts and webhook usage for billing purposes.</li>
             </ul>
           </section>

@@ -2,7 +2,7 @@ import type { Env, QueueMessage } from './types';
 import { SlackClient, shouldRetry, calculateBackoff } from './slack';
 import * as db from './db';
 import { invalidateQuotaCache } from './quota';
-import { safeStringify, Timer } from './utils';
+import { Timer } from './utils';
 
 // Auth errors that indicate token needs to be refreshed
 const AUTH_ERRORS = ['token_revoked', 'invalid_auth', 'account_inactive', 'missing_scope', 'token_expired'];
@@ -45,7 +45,6 @@ export async function handleQueue(
         // Success!
         await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
           status: 'delivered',
-          slack_response: safeStringify(result),
           duration_ms: timer.elapsed(),
         });
 
@@ -64,7 +63,6 @@ export async function handleQueue(
           // Max retries reached
           await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
             status: 'failed',
-            slack_response: safeStringify(result),
             error: `Max retries exceeded: ${result.error}`,
             duration_ms: timer.elapsed(),
           });
@@ -73,7 +71,6 @@ export async function handleQueue(
           // Update log status
           await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
             status: 'rate_limited',
-            slack_response: safeStringify(result),
           });
           
           // Retry with exponential backoff
@@ -99,7 +96,6 @@ export async function handleQueue(
 
         await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
           status: 'failed',
-          slack_response: safeStringify(result),
           error: result.error || 'Unknown Slack error',
           duration_ms: timer.elapsed(),
         });

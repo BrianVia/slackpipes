@@ -31,7 +31,6 @@ interface RequestLog {
   status: 'pending' | 'queued' | 'delivered' | 'failed' | 'rate_limited';
   duration_ms: number | null;
   error: string | null;
-  payload: string | null;
 }
 
 interface Channel {
@@ -49,7 +48,6 @@ export function WebhookDetail() {
   const [loading, setLoading] = useState(true);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [selectedLog, setSelectedLog] = useState<RequestLog | null>(null);
-  const [replaying, setReplaying] = useState<string | null>(null);
 
   // Editable fields
   const [name, setName] = useState('');
@@ -100,21 +98,6 @@ export function WebhookDetail() {
       console.error('Failed to save:', error);
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function replayLog(logId: string) {
-    setReplaying(logId);
-    try {
-      await api.post(`/api/webhooks/${id}/logs/${logId}/replay`);
-      // Refresh logs
-      const logsRes = await api.get<{ data: RequestLog[] }>(`/api/webhooks/${id}/logs`);
-      setLogs(logsRes.data);
-    } catch (error) {
-      console.error('Failed to replay:', error);
-      alert(error instanceof Error ? error.message : 'Failed to replay');
-    } finally {
-      setReplaying(null);
     }
   }
 
@@ -327,18 +310,6 @@ export function WebhookDetail() {
                         <span className="text-xs text-[var(--color-stone)]">
                           {formatDistanceToNow(new Date(log.timestamp), { addSuffix: true })}
                         </span>
-                        {(log.status === 'failed' || log.status === 'rate_limited') && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              replayLog(log.id);
-                            }}
-                            disabled={replaying === log.id}
-                            className="px-2 py-1 text-xs bg-[var(--color-warm-white)] text-[var(--color-charcoal)] rounded border border-[var(--color-border)] hover:bg-stone-50 transition disabled:opacity-50"
-                          >
-                            {replaying === log.id ? 'Replaying...' : 'Replay'}
-                          </button>
-                        )}
                       </div>
                     </div>
                     {log.error && (
@@ -405,14 +376,9 @@ export function WebhookDetail() {
                 </div>
               )}
 
-              {selectedLog.payload && (
-                <div>
-                  <h3 className="text-sm font-medium text-[var(--color-charcoal)] mb-2">Payload</h3>
-                  <pre className="text-sm text-[var(--color-charcoal)] bg-stone-100 p-4 rounded-lg overflow-x-auto font-mono">
-                    {JSON.stringify(JSON.parse(selectedLog.payload), null, 2)}
-                  </pre>
-                </div>
-              )}
+              <p className="text-xs text-[var(--color-stone)] italic">
+                Message content is not stored for privacy.
+              </p>
             </div>
           </div>
         </div>

@@ -175,7 +175,7 @@ export function Landing() {
                 </div>
                 <h3 className="text-lg font-semibold text-stone-900 mb-2">Request logging</h3>
                 <p className="text-stone-600 leading-relaxed">
-                  Full visibility into every request. See payloads, delivery status, errors. Replay failed messages with one click.
+                  Full visibility into every request. See delivery status, errors, and timing. Message content never stored.
                 </p>
               </div>
 
@@ -262,7 +262,7 @@ export function Landing() {
                   </li>
                   <li className="flex items-center gap-3 text-stone-600">
                     <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
-                    Request replay
+                    Custom webhook slugs
                   </li>
                 </ul>
                 <button

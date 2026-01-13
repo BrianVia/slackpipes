@@ -50,18 +50,14 @@ CREATE TABLE IF NOT EXISTS templates (
   FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
 );
 
--- Request log (rolling window)
+-- Request log (rolling window) - metadata only, no message content stored
 CREATE TABLE IF NOT EXISTS request_logs (
   id TEXT PRIMARY KEY,
   webhook_id TEXT NOT NULL,
   timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
   method TEXT,
-  headers TEXT,                           -- JSON
-  payload TEXT,                           -- JSON (or R2 key for large payloads)
-  payload_r2_key TEXT,                    -- If payload > 10KB
   channel TEXT,                           -- Resolved channel
   status TEXT DEFAULT 'pending',          -- pending, queued, delivered, failed, rate_limited
-  slack_response TEXT,                    -- JSON response from Slack
   duration_ms INTEGER,
   error TEXT,
   FOREIGN KEY (webhook_id) REFERENCES webhooks(id) ON DELETE CASCADE

@@ -85,12 +85,8 @@ export interface RequestLog {
   webhook_id: string;
   timestamp: string;
   method: string | null;
-  headers: string | null;        // JSON string
-  payload: string | null;        // JSON string
-  payload_r2_key: string | null;
   channel: string | null;
   status: 'pending' | 'queued' | 'delivered' | 'failed' | 'rate_limited';
-  slack_response: string | null;
   duration_ms: number | null;
   error: string | null;
 }
@@ -263,7 +259,6 @@ export interface PlanLimits {
   logRetentionDays: number;
   templates: number;
   customSlug: boolean;
-  replay: boolean;
 }
 
 export const PLAN_LIMITS: Record<string, PlanLimits> = {
@@ -274,7 +269,6 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
     logRetentionDays: 1,
     templates: 0,
     customSlug: false,
-    replay: false,
   },
   pro: {
     webhooks: 10,
@@ -283,7 +277,6 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
     logRetentionDays: 30,
     templates: 20,
     customSlug: true,
-    replay: true,
   },
   enterprise: {
     webhooks: 100,
@@ -292,7 +285,6 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
     logRetentionDays: 90,
     templates: 100,
     customSlug: true,
-    replay: true,
   },
 };
 

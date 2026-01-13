@@ -13,7 +13,6 @@ import {
   encryptToken,
   decryptToken,
   isValidChannelId,
-  isPayloadTooLarge,
   safeStringify,
   deepInterpolate,
 } from './utils';
@@ -152,27 +151,12 @@ async function handleWebhookIngress(
     message = { channel, text: '```\n' + safeStringify(payload) + '\n```' };
   }
 
-  // Store payload (in R2 if large)
-  const payloadStr = safeStringify(payload);
-  let payloadR2Key: string | null = null;
-  let storedPayload: string | null = payloadStr;
-  
-  if (isPayloadTooLarge(payloadStr)) {
-    payloadR2Key = `${webhookId}/${Date.now()}-${generateId(8)}`;
-    await env.PAYLOADS.put(payloadR2Key, payloadStr);
-    storedPayload = null;
-  }
-
-  // Create request log
+  // Create request log (metadata only - no payload content stored for privacy)
   const requestLog = await db.createRequestLog(env.DB, {
     webhook_id: webhookId,
     method: request.method,
-    headers: safeStringify(Object.fromEntries(request.headers)),
-    payload: storedPayload,
-    payload_r2_key: payloadR2Key,
     channel,
     status: 'queued',
-    slack_response: null,
     duration_ms: null,
     error: null,
   });
@@ -495,52 +479,6 @@ async function handleListLogs(
   return jsonResponse({ success: true, data: logs });
 }
 
-async function handleReplayLog(
-  request: Request,
-  env: Env,
-  ctx: ExecutionContext,
-  params: Record<string, string>
-): Promise<Response> {
-  const session = await getSession(request, env);
-  if (!session) return errorResponse('Unauthorized', 401);
-
-  const webhook = await db.getWebhook(env.DB, params.id);
-  if (!webhook || webhook.workspace_id !== session.workspaceId) {
-    return errorResponse('Webhook not found', 404);
-  }
-
-  // Check plan allows replay
-  const workspace = await db.getWorkspace(env.DB, session.workspaceId);
-  if (workspace?.plan === 'free') {
-    return errorResponse('Replay is a Pro feature', 403);
-  }
-
-  const log = await db.getRequestLog(env.DB, params.logId);
-  if (!log || log.webhook_id !== params.id) {
-    return errorResponse('Log not found', 404);
-  }
-
-  // Get payload (from D1 or R2)
-  let payload: any;
-  if (log.payload_r2_key) {
-    const r2Object = await env.PAYLOADS.get(log.payload_r2_key);
-    if (!r2Object) return errorResponse('Payload not found in storage', 404);
-    payload = JSON.parse(await r2Object.text());
-  } else if (log.payload) {
-    payload = JSON.parse(log.payload);
-  } else {
-    return errorResponse('No payload to replay', 400);
-  }
-
-  // Create a fake request and replay
-  const fakeRequest = new Request(`${env.APP_URL}/webhook/${params.id}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-
-  return handleWebhookIngress(fakeRequest, env, ctx, { webhookId: params.id });
-}
 
 async function handleListChannels(
   request: Request,
@@ -820,7 +758,6 @@ route('GET', '/api/webhooks/:id', handleGetWebhook);
 route('PATCH', '/api/webhooks/:id', handleUpdateWebhook);
 route('DELETE', '/api/webhooks/:id', handleDeleteWebhook);
 route('GET', '/api/webhooks/:id/logs', handleListLogs);
-route('POST', '/api/webhooks/:id/logs/:logId/replay', handleReplayLog);
 route('GET', '/api/channels', handleListChannels);
 
 // Billing

@@ -226,7 +226,7 @@ export async function deleteTemplate(db: D1Database, id: string): Promise<void> 
   await db.prepare('DELETE FROM templates WHERE id = ?').bind(id).run();
 }
 
-// Request log operations
+// Request log operations (metadata only - no payload content stored for privacy)
 export async function createRequestLog(
   db: D1Database,
   log: Omit<RequestLog, 'id' | 'timestamp'>
@@ -235,19 +235,15 @@ export async function createRequestLog(
   const timestamp = new Date().toISOString();
 
   await db.prepare(`
-    INSERT INTO request_logs (id, webhook_id, timestamp, method, headers, payload, payload_r2_key, channel, status, slack_response, duration_ms, error)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO request_logs (id, webhook_id, timestamp, method, channel, status, duration_ms, error)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     id,
     log.webhook_id,
     timestamp,
     log.method || null,
-    log.headers || null,
-    log.payload || null,
-    log.payload_r2_key || null,
     log.channel || null,
     log.status,
-    log.slack_response || null,
     log.duration_ms || null,
     log.error || null
   ).run();

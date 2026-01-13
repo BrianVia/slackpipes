@@ -24,7 +24,6 @@ interface BillingData {
     logRetentionDays: number;
     templates: number;
     customSlug: boolean;
-    replay: boolean;
   };
   usage: {
     messages: number;
@@ -237,12 +236,6 @@ export function Billing() {
                 {billing.limits.logRetentionDays} days
               </p>
             </div>
-            <div>
-              <span className="text-[var(--color-stone)]">Message Replay</span>
-              <p className="font-medium text-[var(--color-charcoal)]">
-                {billing.limits.replay ? 'Yes' : 'No'}
-              </p>
-            </div>
           </div>
         </div>
 
@@ -270,9 +263,6 @@ export function Billing() {
                 </li>
                 <li className="flex items-center gap-2 text-[var(--color-charcoal)]">
                   <Check className="w-4 h-4 text-emerald-500" /> 30 day log retention
-                </li>
-                <li className="flex items-center gap-2 text-[var(--color-charcoal)]">
-                  <Check className="w-4 h-4 text-emerald-500" /> Message replay
                 </li>
                 <li className="flex items-center gap-2 text-[var(--color-charcoal)]">
                   <Check className="w-4 h-4 text-emerald-500" /> Custom webhook slugs
