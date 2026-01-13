@@ -9,7 +9,8 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  AlertCircle
+  AlertCircle,
+  Send
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -53,6 +54,12 @@ export function WebhookDetail() {
   const [name, setName] = useState('');
   const [defaultChannel, setDefaultChannel] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Quick test
+  const [testChannel, setTestChannel] = useState('');
+  const [testMessage, setTestMessage] = useState('Hello from SlackPipes!');
+  const [sendingTest, setSendingTest] = useState(false);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
   useEffect(() => {
     loadData();
@@ -98,6 +105,44 @@ export function WebhookDetail() {
       console.error('Failed to save:', error);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function sendTestMessage() {
+    if (!webhook || !testMessage.trim()) return;
+
+    // Need either a test channel or a default channel
+    const channel = testChannel.trim() || defaultChannel;
+    if (!channel) {
+      setTestResult({ success: false, message: 'Enter a channel or set a default channel' });
+      return;
+    }
+
+    setSendingTest(true);
+    setTestResult(null);
+
+    try {
+      const response = await fetch(webhook.webhook_url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-SlackPipes-Channel': channel,
+        },
+        body: JSON.stringify({ text: testMessage }),
+      });
+
+      if (response.ok) {
+        setTestResult({ success: true, message: 'Message sent!' });
+        // Refresh logs after a short delay
+        setTimeout(loadData, 1000);
+      } else {
+        const data = await response.json().catch(() => ({}));
+        setTestResult({ success: false, message: data.error || `Failed (${response.status})` });
+      }
+    } catch (error) {
+      setTestResult({ success: false, message: error instanceof Error ? error.message : 'Network error' });
+    } finally {
+      setSendingTest(false);
     }
   }
 
@@ -243,20 +288,88 @@ export function WebhookDetail() {
                 </button>
               </div>
 
-              {/* Usage Examples */}
+              {/* Quick Test */}
               <div className="mt-8 pt-6 border-t border-[var(--color-border)]">
-                <h3 className="text-sm font-medium text-[var(--color-charcoal)] mb-3">Quick Examples</h3>
+                <h3 className="text-sm font-medium text-[var(--color-charcoal)] mb-3">Quick Test</h3>
                 <div className="space-y-3">
                   <div>
-                    <p className="text-xs text-[var(--color-stone)] mb-1">Simple message:</p>
-                    <code className="text-xs text-[var(--color-charcoal)] bg-stone-100 px-2 py-1 rounded block overflow-x-auto font-mono">
-                      curl -X POST {webhook.webhook_url} -d '{`{"text":"Hello!"}`}'
+                    <label className="block text-xs text-[var(--color-stone)] mb-1">
+                      Channel {defaultChannel && <span className="text-[var(--color-stone)]">(leave empty for default)</span>}
+                    </label>
+                    <input
+                      type="text"
+                      value={testChannel}
+                      onChange={e => setTestChannel(e.target.value)}
+                      placeholder={defaultChannel || "general or C0123ABC"}
+                      className="w-full px-3 py-2 text-sm bg-[var(--color-cream)] border border-[var(--color-border)] rounded-lg text-[var(--color-charcoal)] placeholder-[var(--color-stone)] focus:outline-none focus:border-[var(--color-orange)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[var(--color-stone)] mb-1">Message</label>
+                    <input
+                      type="text"
+                      value={testMessage}
+                      onChange={e => setTestMessage(e.target.value)}
+                      placeholder="Hello from SlackPipes!"
+                      className="w-full px-3 py-2 text-sm bg-[var(--color-cream)] border border-[var(--color-border)] rounded-lg text-[var(--color-charcoal)] placeholder-[var(--color-stone)] focus:outline-none focus:border-[var(--color-orange)]"
+                    />
+                  </div>
+                  <button
+                    onClick={sendTestMessage}
+                    disabled={sendingTest || !testMessage.trim()}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-[var(--color-orange)] text-white text-sm rounded-lg font-medium hover:bg-orange-700 transition disabled:opacity-50"
+                  >
+                    {sendingTest ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" />
+                        Send Test
+                      </>
+                    )}
+                  </button>
+                  {testResult && (
+                    <div className={`flex items-center gap-2 text-sm ${testResult.success ? 'text-emerald-600' : 'text-red-600'}`}>
+                      {testResult.success ? <CheckCircle className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
+                      {testResult.message}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Usage Examples */}
+              <div className="mt-6 pt-6 border-t border-[var(--color-border)]">
+                <h3 className="text-sm font-medium text-[var(--color-charcoal)] mb-3">curl Examples</h3>
+                <div className="space-y-4 text-xs">
+                  <div>
+                    <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in URL path:</p>
+                    <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`curl -X POST \\
+  ${webhook.webhook_url}/general \\
+  -H "Content-Type: application/json" \\
+  -d '{"text":"Hello!"}'`}
                     </code>
                   </div>
                   <div>
-                    <p className="text-xs text-[var(--color-stone)] mb-1">With channel:</p>
-                    <code className="text-xs text-[var(--color-charcoal)] bg-stone-100 px-2 py-1 rounded block overflow-x-auto font-mono">
-                      curl -X POST {webhook.webhook_url}/C0123 -d '{`{"text":"Hi"}`}'
+                    <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in header:</p>
+                    <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`curl -X POST \\
+  ${webhook.webhook_url} \\
+  -H "Content-Type: application/json" \\
+  -H "X-SlackPipes-Channel: general" \\
+  -d '{"text":"Hello!"}'`}
+                    </code>
+                  </div>
+                  <div>
+                    <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in body:</p>
+                    <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`curl -X POST \\
+  ${webhook.webhook_url} \\
+  -H "Content-Type: application/json" \\
+  -d '{"text":"Hello!", "channel":"general"}'`}
                     </code>
                   </div>
                 </div>
