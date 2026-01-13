@@ -647,38 +647,41 @@ async function handleStripeWebhook(
 
   const event = JSON.parse(payload) as { type: string; data: { object: any } };
 
-  switch (event.type) {
-    case 'checkout.session.completed': {
-      const session = event.data.object;
-      const workspaceId = session.metadata?.workspace_id;
+  try {
+    switch (event.type) {
+      case 'checkout.session.completed': {
+        const session = event.data.object;
+        const workspaceId = session.metadata?.workspace_id;
 
-      if (workspaceId && session.subscription) {
-        // Determine plan from price
-        const stripe = new StripeClient(env.STRIPE_SECRET_KEY);
-        const subscription = await stripe.getSubscription(session.subscription);
-        const priceId = subscription.items.data[0]?.price?.id;
-        const plan = getPlanFromPriceId(
-          priceId,
-          env.STRIPE_PRO_PRICE_ID,
-          env.STRIPE_ENTERPRISE_PRICE_ID
-        );
+        if (workspaceId && session.subscription) {
+          // Determine plan from price
+          const stripe = new StripeClient(env.STRIPE_SECRET_KEY);
+          const subscription = await stripe.getSubscription(session.subscription);
+          const priceId = subscription.items.data[0]?.price?.id;
+          const plan = getPlanFromPriceId(
+            priceId,
+            env.STRIPE_PRO_PRICE_ID,
+            env.STRIPE_ENTERPRISE_PRICE_ID
+          );
 
-        await db.updateWorkspace(env.DB, workspaceId, {
-          stripe_customer_id: session.customer,
-          stripe_subscription_id: session.subscription,
-          subscription_status: 'active',
-          subscription_period_end: new Date(subscription.current_period_end * 1000).toISOString(),
-          plan,
-        });
+          await db.updateWorkspace(env.DB, workspaceId, {
+            stripe_customer_id: session.customer,
+            stripe_subscription_id: session.subscription,
+            subscription_status: 'active',
+            subscription_period_end: subscription.current_period_end
+              ? new Date(subscription.current_period_end * 1000).toISOString()
+              : null,
+            plan,
+          });
 
-        // Invalidate cached webhooks for this workspace
-        const webhooks = await db.listWebhooks(env.DB, workspaceId);
-        for (const webhook of webhooks) {
-          await db.invalidateWebhookCache(env.KV, webhook.id);
+          // Invalidate cached webhooks for this workspace
+          const webhooks = await db.listWebhooks(env.DB, workspaceId);
+          for (const webhook of webhooks) {
+            await db.invalidateWebhookCache(env.KV, webhook.id);
+          }
         }
+        break;
       }
-      break;
-    }
 
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted': {
@@ -734,6 +737,13 @@ async function handleStripeWebhook(
       }
       break;
     }
+    }
+  } catch (error) {
+    console.error('Stripe webhook error:', error);
+    return errorResponse(
+      `Webhook processing failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      500
+    );
   }
 
   return jsonResponse({ received: true });
