@@ -5,6 +5,8 @@ import { Dashboard } from './pages/Dashboard';
 import { WebhookDetail } from './pages/WebhookDetail';
 import { Billing } from './pages/Billing';
 import { Install } from './pages/Install';
+import { Privacy } from './pages/Privacy';
+import { Terms } from './pages/Terms';
 
 // API configuration
 const API_URL = import.meta.env.VITE_API_URL || 'https://api.slackpipes.com';
@@ -109,6 +111,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/install" element={<Install />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
           <Route
             path="/dashboard"
             element={

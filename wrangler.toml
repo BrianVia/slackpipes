@@ -3,6 +3,11 @@ main = "src/index.ts"
 compatibility_date = "2024-12-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Custom domain routes
+[[routes]]
+pattern = "api.slackpipes.com/*"
+zone_name = "slackpipes.com"
+
 [vars]
 ENVIRONMENT = "production"
 APP_URL = "https://api.slackpipes.com"
@@ -10,14 +15,7 @@ DASHBOARD_URL = "https://slackpipes.com"
 
 # Development overrides
 [env.development]
-vars = { ENVIRONMENT = "development" }
-
-# Production configuration
-[env.production]
-vars = { ENVIRONMENT = "production", APP_URL = "https://api.slackpipes.com", DASHBOARD_URL = "https://slackpipes.com" }
-routes = [
-  { pattern = "api.slackpipes.com/*", zone_name = "slackpipes.com" }
-]
+vars = { ENVIRONMENT = "development", APP_URL = "http://localhost:8787", DASHBOARD_URL = "http://localhost:5173" }
 
 # KV Namespace for fast lookups
 [[kv_namespaces]]
