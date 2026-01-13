@@ -250,6 +250,9 @@ export async function deleteTemplate(db: D1Database, id: string): Promise<void> 
 }
 
 // Request log operations (metadata only - no payload content stored for privacy)
+// Maximum logs per webhook as a failsafe if scheduled cleanup fails
+const MAX_LOGS_PER_WEBHOOK = 10000;
+
 export async function createRequestLog(
   db: D1Database,
   log: Omit<RequestLog, 'id' | 'timestamp'>
@@ -272,6 +275,26 @@ export async function createRequestLog(
   ).run();
 
   return { id, timestamp, ...log } as RequestLog;
+}
+
+/**
+ * Cleanup excess logs for a webhook. Called periodically to enforce max log limit.
+ * This is a failsafe in case scheduled cleanup fails.
+ */
+export async function cleanupExcessLogs(db: D1Database, webhookId: string): Promise<number> {
+  // Delete oldest logs beyond the limit
+  const result = await db.prepare(`
+    DELETE FROM request_logs
+    WHERE webhook_id = ?
+    AND id NOT IN (
+      SELECT id FROM request_logs
+      WHERE webhook_id = ?
+      ORDER BY timestamp DESC
+      LIMIT ?
+    )
+  `).bind(webhookId, webhookId, MAX_LOGS_PER_WEBHOOK).run();
+
+  return result.meta.changes || 0;
 }
 
 export async function getRequestLog(db: D1Database, id: string): Promise<RequestLog | null> {

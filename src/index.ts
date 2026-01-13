@@ -1,6 +1,7 @@
 import type { Env, QueueMessage } from './types';
 import { handleRequest } from './router';
 import { handleQueue, handleDeadLetterQueue } from './queue';
+import { cleanupExcessLogs } from './db';
 
 export default {
   // HTTP request handler
@@ -73,6 +74,13 @@ export default {
               ).bind(webhook.id, cutoff.toISOString()).run();
 
               logsDeleted += result.meta.changes || 0;
+
+              // Also enforce absolute max log limit as failsafe
+              const excessDeleted = await cleanupExcessLogs(env.DB, webhook.id);
+              if (excessDeleted > 0) {
+                console.log(`Failsafe cleanup: deleted ${excessDeleted} excess logs for webhook ${webhook.id}`);
+                logsDeleted += excessDeleted;
+              }
             } catch (webhookError) {
               console.error(`Error cleaning logs for webhook ${webhook.id}:`, webhookError);
               errors++;
