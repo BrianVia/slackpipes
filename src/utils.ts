@@ -162,13 +162,43 @@ export function errorResponse(
   );
 }
 
-// Parse JSON body safely
-export async function parseJsonBody<T>(request: Request): Promise<T | null> {
+// Maximum request body size (1MB)
+export const MAX_BODY_SIZE = 1024 * 1024;
+
+// Check if request body exceeds size limit
+export function checkBodySize(request: Request, maxSize: number = MAX_BODY_SIZE): { ok: true } | { ok: false; error: string } {
+  const contentLength = request.headers.get('Content-Length');
+  if (contentLength) {
+    const size = parseInt(contentLength, 10);
+    if (!isNaN(size) && size > maxSize) {
+      return { ok: false, error: `Request body too large (${size} bytes). Maximum allowed: ${maxSize} bytes.` };
+    }
+  }
+  return { ok: true };
+}
+
+// Parse JSON body safely with optional size limit
+export async function parseJsonBody<T>(request: Request, maxSize: number = MAX_BODY_SIZE): Promise<T | null> {
   try {
+    // Check content-length header first
+    const sizeCheck = checkBodySize(request, maxSize);
+    if (!sizeCheck.ok) {
+      console.error('Body size check failed:', sizeCheck.error);
+      return null;
+    }
+
     const text = await request.text();
     if (!text) return null;
+
+    // Double-check actual size after reading
+    if (text.length > maxSize) {
+      console.error(`Request body too large: ${text.length} bytes`);
+      return null;
+    }
+
     return JSON.parse(text) as T;
-  } catch {
+  } catch (error) {
+    console.error('JSON parse error:', error);
     return null;
   }
 }

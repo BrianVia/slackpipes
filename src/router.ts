@@ -8,6 +8,8 @@ import {
   jsonResponse,
   errorResponse,
   parseJsonBody,
+  checkBodySize,
+  MAX_BODY_SIZE,
   corsHeaders,
   generateId,
   encryptToken,
@@ -100,6 +102,12 @@ async function handleWebhookIngress(
       429,
       'QUOTA_EXCEEDED'
     );
+  }
+
+  // Check body size before parsing
+  const sizeCheck = checkBodySize(request, MAX_BODY_SIZE);
+  if (!sizeCheck.ok) {
+    return errorResponse(sizeCheck.error, 413, 'PAYLOAD_TOO_LARGE');
   }
 
   // Parse payload
