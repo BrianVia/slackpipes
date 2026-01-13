@@ -372,7 +372,14 @@ export async function getCachedWebhook(
 ): Promise<CachedWebhook | null> {
   const data = await kv.get(`webhook:${webhookId}`);
   if (!data) return null;
-  return JSON.parse(data) as CachedWebhook;
+  try {
+    return JSON.parse(data) as CachedWebhook;
+  } catch (error) {
+    // Corrupted cache data - delete and return null to trigger fresh fetch
+    console.error(`Corrupted webhook cache for ${webhookId}, deleting:`, error);
+    await kv.delete(`webhook:${webhookId}`);
+    return null;
+  }
 }
 
 export async function invalidateWebhookCache(kv: KVNamespace, webhookId: string): Promise<void> {

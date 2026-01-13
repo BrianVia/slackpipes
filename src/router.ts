@@ -144,9 +144,14 @@ async function handleWebhookIngress(
     // Use template
     const template = await db.getTemplate(env.DB, webhook.templateId);
     if (template) {
-      const templateObj = JSON.parse(template.template);
-      const interpolated = deepInterpolate(templateObj, payload.data || payload);
-      message = { channel, ...interpolated };
+      try {
+        const templateObj = JSON.parse(template.template);
+        const interpolated = deepInterpolate(templateObj, payload.data || payload);
+        message = { channel, ...interpolated };
+      } catch (error) {
+        console.error(`Template parse error for template ${webhook.templateId}:`, error);
+        return errorResponse('Template is malformed. Please check template JSON syntax.', 500, 'TEMPLATE_PARSE_ERROR');
+      }
     } else {
       message = { channel, text: payload.text || safeStringify(payload) };
     }
@@ -318,12 +323,21 @@ async function handleOAuthCallback(
 async function getSession(request: Request, env: Env): Promise<{ workspaceId: string; userId: string } | null> {
   const authHeader = request.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) return null;
-  
+
   const token = authHeader.slice(7);
   const sessionData = await env.KV.get(`session:${token}`);
   if (!sessionData) return null;
-  
-  const session = JSON.parse(sessionData);
+
+  let session;
+  try {
+    session = JSON.parse(sessionData);
+  } catch (error) {
+    // Corrupted session data - delete and prompt re-auth
+    console.error('Corrupted session data, deleting:', error);
+    await env.KV.delete(`session:${token}`);
+    return null;
+  }
+
   if (session.expiresAt < Date.now()) {
     await env.KV.delete(`session:${token}`);
     return null;

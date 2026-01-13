@@ -17,13 +17,19 @@ export async function checkQuota(
   // Try KV cache first for fast path
   const cached = await kv.get(cacheKey);
   if (cached) {
-    const data = JSON.parse(cached) as { used: number; limit: number };
-    return {
-      allowed: data.used < data.limit,
-      used: data.used,
-      limit: data.limit,
-      remaining: Math.max(0, data.limit - data.used),
-    };
+    try {
+      const data = JSON.parse(cached) as { used: number; limit: number };
+      return {
+        allowed: data.used < data.limit,
+        used: data.used,
+        limit: data.limit,
+        remaining: Math.max(0, data.limit - data.used),
+      };
+    } catch (error) {
+      // Corrupted cache data - delete and continue to fetch fresh data
+      console.error(`Corrupted quota cache for ${workspaceId}, deleting:`, error);
+      await kv.delete(cacheKey);
+    }
   }
 
   // Fetch workspace to determine effective plan
