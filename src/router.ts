@@ -855,6 +855,29 @@ export async function handleRequest(
     return await matched.handler(request, env, ctx, matched.params);
   } catch (error) {
     console.error('Request error:', error);
-    return errorResponse('Internal server error', 500);
+
+    // Differentiate error types for better error responses
+    if (error instanceof SyntaxError) {
+      return errorResponse('Invalid request format', 400, 'SYNTAX_ERROR');
+    }
+    if (error instanceof TypeError) {
+      return errorResponse('Invalid request data', 400, 'TYPE_ERROR');
+    }
+
+    // Check for known error patterns
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    if (errorMessage.includes('D1') || errorMessage.includes('database')) {
+      return errorResponse('Database temporarily unavailable. Please retry.', 503, 'DATABASE_ERROR');
+    }
+    if (errorMessage.includes('KV')) {
+      return errorResponse('Cache temporarily unavailable. Please retry.', 503, 'CACHE_ERROR');
+    }
+    if (errorMessage.includes('network') || errorMessage.includes('timeout')) {
+      return errorResponse('Service temporarily unavailable. Please retry.', 503, 'NETWORK_ERROR');
+    }
+
+    // Default: internal server error with request ID for debugging
+    return errorResponse('Internal server error', 500, 'INTERNAL_ERROR');
   }
 }
