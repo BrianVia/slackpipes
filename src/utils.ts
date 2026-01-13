@@ -286,17 +286,26 @@ export function isPayloadTooLarge(payload: string): boolean {
   return new TextEncoder().encode(payload).length > 10 * 1024;
 }
 
+// Unsafe property names that could lead to prototype pollution
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 // Simple template interpolation
 export function interpolateTemplate(template: string, data: Record<string, any>): string {
   return template.replace(/\{\{([^}]+)\}\}/g, (match, path) => {
     const keys = path.trim().split('.');
     let value: any = data;
-    
+
     for (const key of keys) {
+      // Prevent prototype pollution attacks
+      if (UNSAFE_KEYS.has(key)) return match;
       if (value === null || value === undefined) return match;
+      // Only access own properties
+      if (typeof value === 'object' && !Object.prototype.hasOwnProperty.call(value, key)) {
+        return match;
+      }
       value = value[key];
     }
-    
+
     if (value === null || value === undefined) return match;
     return String(value);
   });
