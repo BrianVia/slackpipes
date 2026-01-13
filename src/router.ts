@@ -3,7 +3,7 @@ import { PLAN_LIMITS } from './types';
 import { SlackClient, SlackOAuth } from './slack';
 import * as db from './db';
 import { checkQuota, getUsageAndLimits, getEffectivePlan } from './quota';
-import { checkRateLimit, rateLimitResponse } from './ratelimit';
+import { checkRateLimit, rateLimitResponse, rateLimitHeaders } from './ratelimit';
 import { StripeClient, verifyStripeSignature, mapStripeStatus, getPlanFromPriceId } from './stripe';
 import {
   jsonResponse,
@@ -213,6 +213,7 @@ async function handleWebhookIngress(
 
   await env.SLACK_QUEUE.send(queueMessage);
 
+  // Include rate limit headers on successful responses
   return jsonResponse({
     success: true,
     data: {
@@ -220,7 +221,7 @@ async function handleWebhookIngress(
       channel,
       status: 'queued',
     },
-  }, 202);
+  }, 202, rateLimitHeaders(rateLimitResult));
 }
 
 // ============================================
