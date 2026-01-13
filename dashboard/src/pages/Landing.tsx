@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../App';
-import { ArrowRight, Check, Terminal, RotateCcw, Gauge } from 'lucide-react';
+import { ArrowRight, Check, Terminal, RotateCcw, Gauge, Hash } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://api.slackpipes.com';
 
@@ -84,7 +84,7 @@ export function Landing() {
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-600">
                 <span className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-green-600" />
-                  Free tier available
+                  Use channel names, not IDs
                 </span>
                 <span className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-green-600" />
@@ -92,7 +92,7 @@ export function Landing() {
                 </span>
                 <span className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-green-600" />
-                  No credit card required
+                  Free tier available
                 </span>
               </div>
             </div>
@@ -112,23 +112,25 @@ export function Landing() {
                 <div className="p-5 overflow-x-auto">
                   <pre className="text-sm leading-relaxed">
                     <code>
-                      <span className="text-stone-500"># Route by URL path</span>{'\n'}
+                      <span className="text-stone-500"># Just use the channel name!</span>{'\n'}
                       <span className="text-stone-300">curl </span>
                       <span className="text-orange-400">-X POST </span>
                       <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>
-                      <span className="text-emerald-400">/C0ALERTS</span>{'\n'}
+                      <span className="text-emerald-400">/alerts</span>{'\n'}
                       <span className="text-stone-300">  -d </span>
                       <span className="text-amber-300">'{"{"}"text": "Deploy complete!"{"}"}'</span>
                       {'\n\n'}
-                      <span className="text-stone-500"># Or use a header</span>{'\n'}
+                      <span className="text-stone-500"># Or via header</span>{'\n'}
                       <span className="text-stone-300">curl </span>
                       <span className="text-orange-400">-X POST </span>
                       <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>{'\n'}
                       <span className="text-stone-300">  </span>
                       <span className="text-orange-400">-H </span>
-                      <span className="text-amber-300">"X-Channel: C0ALERTS"</span>{'\n'}
+                      <span className="text-amber-300">"X-SlackPipes-Channel: </span>
+                      <span className="text-emerald-400">engineering</span>
+                      <span className="text-amber-300">"</span>{'\n'}
                       <span className="text-stone-300">  -d </span>
-                      <span className="text-amber-300">'{"{"}"text": "Server restarted"{"}"}'</span>
+                      <span className="text-amber-300">'{"{"}"text": "Build passed"{"}"}'</span>
                       {'\n\n'}
                       <span className="text-stone-500"># Or in the payload</span>{'\n'}
                       <span className="text-stone-300">curl </span>
@@ -136,7 +138,7 @@ export function Landing() {
                       <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>{'\n'}
                       <span className="text-stone-300">  -d </span>
                       <span className="text-amber-300">'{"{"}"text": "Backup done", </span>
-                      <span className="text-emerald-400">"channel": "C0OPS"</span>
+                      <span className="text-emerald-400">"channel": "ops"</span>
                       <span className="text-amber-300">{"}"}'</span>
                     </code>
                   </pre>
@@ -158,14 +160,24 @@ export function Landing() {
               </p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+              <div className="group">
+                <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-orange-200 transition">
+                  <Hash className="w-6 h-6 text-orange-600" />
+                </div>
+                <h3 className="text-lg font-semibold text-stone-900 mb-2">Use channel names</h3>
+                <p className="text-stone-600 leading-relaxed">
+                  Just use <code className="text-orange-600 bg-orange-50 px-1 rounded">#alerts</code> or <code className="text-orange-600 bg-orange-50 px-1 rounded">general</code>. No more hunting for channel IDs.
+                </p>
+              </div>
+
               <div className="group">
                 <div className="w-12 h-12 bg-stone-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-orange-50 transition">
                   <Terminal className="w-6 h-6 text-stone-600 group-hover:text-orange-600 transition" />
                 </div>
-                <h3 className="text-lg font-semibold text-stone-900 mb-2">Dynamic routing</h3>
+                <h3 className="text-lg font-semibold text-stone-900 mb-2">Flexible routing</h3>
                 <p className="text-stone-600 leading-relaxed">
-                  Send to any channel via URL path, query param, header, or body field. Set a default as fallback.
+                  Route via URL path, header, or body. Set a default channel as fallback.
                 </p>
               </div>
 
@@ -175,7 +187,7 @@ export function Landing() {
                 </div>
                 <h3 className="text-lg font-semibold text-stone-900 mb-2">Request logging</h3>
                 <p className="text-stone-600 leading-relaxed">
-                  Full visibility into every request. See delivery status, errors, and timing. Message content never stored.
+                  Full visibility into every request. Status, timing, errors. Content never stored.
                 </p>
               </div>
 
@@ -185,7 +197,7 @@ export function Landing() {
                 </div>
                 <h3 className="text-lg font-semibold text-stone-900 mb-2">Rate limit handling</h3>
                 <p className="text-stone-600 leading-relaxed">
-                  Built-in queuing with exponential backoff. Never lose a message to Slack's rate limits.
+                  Built-in queuing with exponential backoff. Never lose a message.
                 </p>
               </div>
             </div>
