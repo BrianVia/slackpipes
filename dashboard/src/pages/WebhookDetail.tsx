@@ -61,25 +61,49 @@ export function WebhookDetail() {
   const [sendingTest, setSendingTest] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
+  // Code examples language
+  type CodeLang = 'curl' | 'node' | 'python';
+  const [codeLang, setCodeLang] = useState<CodeLang>('curl');
+
   useEffect(() => {
     loadData();
   }, [id]);
 
   async function loadData() {
     try {
-      const [webhookRes, logsRes, channelsRes] = await Promise.all([
+      // Use Promise.allSettled to identify which specific request failed
+      const [webhookResult, logsResult, channelsResult] = await Promise.allSettled([
         api.get<{ data: WebhookData }>(`/api/webhooks/${id}`),
         api.get<{ data: RequestLog[] }>(`/api/webhooks/${id}/logs`),
-        api.get<{ data: Channel[] }>('/api/channels').catch(() => ({ data: [] })),
+        api.get<{ data: Channel[] }>('/api/channels'),
       ]);
 
-      setWebhook(webhookRes.data);
-      setName(webhookRes.data.name);
-      setDefaultChannel(webhookRes.data.default_channel || '');
-      setLogs(logsRes.data);
-      setChannels(channelsRes.data);
+      // Webhook is required - if it fails, we can't continue
+      if (webhookResult.status === 'rejected') {
+        console.error('Failed to load webhook details:', webhookResult.reason);
+        return;
+      }
+      setWebhook(webhookResult.value.data);
+      setName(webhookResult.value.data.name);
+      setDefaultChannel(webhookResult.value.data.default_channel || '');
+
+      // Logs - show error but continue
+      if (logsResult.status === 'fulfilled') {
+        setLogs(logsResult.value.data);
+      } else {
+        console.error('Failed to load logs:', logsResult.reason);
+        setLogs([]);
+      }
+
+      // Channels - optional, just log error
+      if (channelsResult.status === 'fulfilled') {
+        setChannels(channelsResult.value.data);
+      } else {
+        console.error('Failed to load channels:', channelsResult.reason);
+        setChannels([]);
+      }
     } catch (error) {
-      console.error('Failed to load webhook:', error);
+      console.error('Unexpected error loading webhook:', error);
     } finally {
       setLoading(false);
     }
@@ -342,36 +366,135 @@ export function WebhookDetail() {
 
               {/* Usage Examples */}
               <div className="mt-6 pt-6 border-t border-[var(--color-border)]">
-                <h3 className="text-sm font-medium text-[var(--color-charcoal)] mb-3">curl Examples</h3>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-medium text-[var(--color-charcoal)]">Code Examples</h3>
+                  <div className="flex gap-1 bg-stone-100 p-0.5 rounded-lg">
+                    {(['curl', 'node', 'python'] as const).map(lang => (
+                      <button
+                        key={lang}
+                        onClick={() => setCodeLang(lang)}
+                        className={`px-2 py-0.5 text-xs rounded transition ${
+                          codeLang === lang
+                            ? 'bg-white text-[var(--color-charcoal)] shadow-sm'
+                            : 'text-[var(--color-stone)] hover:text-[var(--color-charcoal)]'
+                        }`}
+                      >
+                        {lang === 'node' ? 'Node.js' : lang === 'python' ? 'Python' : 'curl'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="space-y-4 text-xs">
-                  <div>
-                    <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in URL path:</p>
-                    <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+                  {codeLang === 'curl' && (
+                    <>
+                      <div>
+                        <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in URL path:</p>
+                        <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
 {`curl -X POST \\
   ${webhook.webhook_url}/general \\
   -H "Content-Type: application/json" \\
   -d '{"text":"Hello!"}'`}
-                    </code>
-                  </div>
-                  <div>
-                    <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in header:</p>
-                    <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+                        </code>
+                      </div>
+                      <div>
+                        <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in header:</p>
+                        <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
 {`curl -X POST \\
   ${webhook.webhook_url} \\
   -H "Content-Type: application/json" \\
   -H "X-SlackPipes-Channel: general" \\
   -d '{"text":"Hello!"}'`}
-                    </code>
-                  </div>
-                  <div>
-                    <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in body:</p>
-                    <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+                        </code>
+                      </div>
+                      <div>
+                        <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in body:</p>
+                        <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
 {`curl -X POST \\
   ${webhook.webhook_url} \\
   -H "Content-Type: application/json" \\
   -d '{"text":"Hello!", "channel":"general"}'`}
-                    </code>
-                  </div>
+                        </code>
+                      </div>
+                    </>
+                  )}
+                  {codeLang === 'node' && (
+                    <>
+                      <div>
+                        <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in URL path:</p>
+                        <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`await fetch("${webhook.webhook_url}/general", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ text: "Hello!" })
+});`}
+                        </code>
+                      </div>
+                      <div>
+                        <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in header:</p>
+                        <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`await fetch("${webhook.webhook_url}", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "X-SlackPipes-Channel": "general"
+  },
+  body: JSON.stringify({ text: "Hello!" })
+});`}
+                        </code>
+                      </div>
+                      <div>
+                        <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in body:</p>
+                        <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`await fetch("${webhook.webhook_url}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    text: "Hello!",
+    channel: "general"
+  })
+});`}
+                        </code>
+                      </div>
+                    </>
+                  )}
+                  {codeLang === 'python' && (
+                    <>
+                      <div>
+                        <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in URL path:</p>
+                        <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`import requests
+
+requests.post(
+    "${webhook.webhook_url}/general",
+    json={"text": "Hello!"}
+)`}
+                        </code>
+                      </div>
+                      <div>
+                        <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in header:</p>
+                        <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`import requests
+
+requests.post(
+    "${webhook.webhook_url}",
+    headers={"X-SlackPipes-Channel": "general"},
+    json={"text": "Hello!"}
+)`}
+                        </code>
+                      </div>
+                      <div>
+                        <p className="text-[var(--color-stone)] mb-1 font-medium">Channel in body:</p>
+                        <code className="text-[var(--color-charcoal)] bg-stone-100 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`import requests
+
+requests.post(
+    "${webhook.webhook_url}",
+    json={"text": "Hello!", "channel": "general"}
+)`}
+                        </code>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
