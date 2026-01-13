@@ -124,13 +124,37 @@ export async function verifySlackSignature(
   return signature === expectedSig;
 }
 
-// CORS headers
-export function corsHeaders(origin?: string): HeadersInit {
+// Allowed origins for CORS
+const ALLOWED_ORIGINS = new Set([
+  'https://slackpipes.com',
+  'https://www.slackpipes.com',
+  'https://app.slackpipes.com',
+  'https://api.slackpipes.com',
+  'https://slackpipe.dev',
+  'https://api.slackpipe.dev',
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:3000',
+]);
+
+// Check if origin is allowed
+export function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return false;
+  return ALLOWED_ORIGINS.has(origin);
+}
+
+// CORS headers with origin validation
+export function corsHeaders(origin?: string | null): HeadersInit {
+  // Only allow specific origins, not wildcards with credentials
+  const allowedOrigin = origin && isAllowedOrigin(origin) ? origin : 'https://slackpipes.com';
+
   return {
-    'Access-Control-Allow-Origin': origin || '*',
+    'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-SlackPipes-Channel, X-SlackPipes-Signature, X-SlackPipes-Timestamp',
     'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin',
   };
 }
 
@@ -138,13 +162,14 @@ export function corsHeaders(origin?: string): HeadersInit {
 export function jsonResponse<T>(
   data: T,
   status = 200,
-  headers: HeadersInit = {}
+  headers: HeadersInit = {},
+  origin?: string | null
 ): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json',
-      ...corsHeaders(),
+      ...corsHeaders(origin),
       ...headers,
     },
   });
@@ -154,11 +179,14 @@ export function jsonResponse<T>(
 export function errorResponse(
   message: string,
   status = 400,
-  code?: string
+  code?: string,
+  origin?: string | null
 ): Response {
   return jsonResponse(
     { success: false, error: message, code },
-    status
+    status,
+    {},
+    origin
   );
 }
 

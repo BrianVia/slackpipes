@@ -797,7 +797,8 @@ export async function handleRequest(
 ): Promise<Response> {
   // Handle CORS preflight
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: corsHeaders() });
+    const origin = request.headers.get('Origin');
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
   }
 
   const url = new URL(request.url);
