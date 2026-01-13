@@ -28,6 +28,13 @@ interface WebhookData {
   created_at: string;
 }
 
+interface Channel {
+  id: string;
+  name: string;
+  is_private: boolean;
+  is_member: boolean;
+}
+
 export function Dashboard() {
   const { setToken } = useAuth();
   const navigate = useNavigate();
@@ -39,7 +46,9 @@ export function Dashboard() {
   const [creating, setCreating] = useState(false);
 
   // Quick test state
-  const [testChannel, setTestChannel] = useState('general');
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [testChannel, setTestChannel] = useState('');
+  const [customChannel, setCustomChannel] = useState('');
   const [testMessage, setTestMessage] = useState('Hello from SlackPipes! 🎉');
   const [sendingTest, setSendingTest] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
@@ -47,7 +56,22 @@ export function Dashboard() {
 
   useEffect(() => {
     loadWebhooks();
+    loadChannels();
   }, []);
+
+  async function loadChannels() {
+    try {
+      const response = await api.get<{ success: boolean; data: Channel[] }>('/api/channels');
+      const memberChannels = response.data.filter(c => c.is_member);
+      setChannels(memberChannels);
+      // Default to general if available
+      const general = memberChannels.find(c => c.name === 'general');
+      if (general) setTestChannel(general.id);
+      else if (memberChannels.length > 0) setTestChannel(memberChannels[0].id);
+    } catch (error) {
+      console.error('Failed to load channels:', error);
+    }
+  }
 
   async function loadWebhooks() {
     try {
@@ -61,7 +85,8 @@ export function Dashboard() {
   }
 
   async function sendTestMessage() {
-    if (!testChannel.trim() || !testMessage.trim() || webhooks.length === 0) return;
+    const channel = testChannel === '__custom__' ? customChannel.trim() : testChannel;
+    if (!channel || !testMessage.trim() || webhooks.length === 0) return;
 
     setSendingTest(true);
     setTestResult(null);
@@ -73,7 +98,7 @@ export function Dashboard() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-SlackPipes-Channel': testChannel.trim(),
+          'X-SlackPipes-Channel': channel,
         },
         body: JSON.stringify({
           text: testMessage,
@@ -213,16 +238,30 @@ export function Dashboard() {
                       <label className="block text-sm font-medium text-[var(--color-charcoal)] mb-2">
                         Channel
                       </label>
-                      <input
-                        type="text"
+                      <select
                         value={testChannel}
                         onChange={e => setTestChannel(e.target.value)}
-                        placeholder="general or C0123ABC456"
-                        className="w-full px-4 py-2 bg-white border border-[var(--color-border)] rounded-lg text-[var(--color-charcoal)] placeholder-[var(--color-stone)] focus:outline-none focus:border-[var(--color-orange)] focus:ring-2 focus:ring-[var(--color-orange)]/20"
-                      />
-                      <p className="mt-1 text-xs text-[var(--color-stone)]">
-                        Enter a channel name (without #) or channel ID
-                      </p>
+                        className="w-full px-4 py-2 bg-white border border-[var(--color-border)] rounded-lg text-[var(--color-charcoal)] focus:outline-none focus:border-[var(--color-orange)] focus:ring-2 focus:ring-[var(--color-orange)]/20"
+                      >
+                        {channels.length === 0 && (
+                          <option value="">Loading channels...</option>
+                        )}
+                        {channels.map(channel => (
+                          <option key={channel.id} value={channel.id}>
+                            #{channel.name} {channel.is_private ? '🔒' : ''}
+                          </option>
+                        ))}
+                        <option value="__custom__">Enter custom channel...</option>
+                      </select>
+                      {testChannel === '__custom__' && (
+                        <input
+                          type="text"
+                          value={customChannel}
+                          onChange={e => setCustomChannel(e.target.value)}
+                          placeholder="channel-name or C0123ABC456"
+                          className="w-full mt-2 px-4 py-2 bg-white border border-[var(--color-border)] rounded-lg text-[var(--color-charcoal)] placeholder-[var(--color-stone)] focus:outline-none focus:border-[var(--color-orange)] focus:ring-2 focus:ring-[var(--color-orange)]/20"
+                        />
+                      )}
                     </div>
 
                     <div>
@@ -241,7 +280,7 @@ export function Dashboard() {
                     <div className="flex items-center gap-4">
                       <button
                         onClick={sendTestMessage}
-                        disabled={sendingTest || !testChannel.trim() || !testMessage.trim()}
+                        disabled={sendingTest || !testMessage.trim() || (!testChannel || (testChannel === '__custom__' && !customChannel.trim()))}
                         className="flex items-center gap-2 px-4 py-2 bg-[var(--color-orange)] text-white rounded-lg font-medium hover:bg-orange-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {sendingTest ? (
