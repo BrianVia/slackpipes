@@ -65,7 +65,7 @@ export interface Webhook {
   slug: string | null;
   default_channel: string | null;
   template_id: string | null;
-  is_active: number;             // SQLite boolean
+  is_active: 0 | 1;              // SQLite boolean
   created_at: string;
   updated_at: string;
 }
@@ -202,17 +202,21 @@ export interface WebhookPayload {
   [key: string]: any;
 }
 
-// API responses
-export interface ApiResponse<T = any> {
-  success: boolean;
-  data?: T;
-  error?: string;
-  meta?: {
-    page?: number;
-    limit?: number;
-    total?: number;
-  };
-}
+// API responses (discriminated union prevents invalid states)
+export type ApiResponse<T = unknown> =
+  | {
+      success: true;
+      data: T;
+      meta?: {
+        page?: number;
+        limit?: number;
+        total?: number;
+      };
+    }
+  | {
+      success: false;
+      error: string;
+    };
 
 // Session data
 export interface SessionData {
@@ -261,7 +265,7 @@ export interface PlanLimits {
   customSlug: boolean;
 }
 
-export const PLAN_LIMITS: Record<string, PlanLimits> = {
+export const PLAN_LIMITS: Record<Workspace['plan'], PlanLimits> = {
   free: {
     webhooks: 1,
     messagesPerMonth: 1000,

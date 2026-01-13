@@ -1,4 +1,4 @@
-import type { RateLimitResult } from './types';
+import type { RateLimitResult, Workspace } from './types';
 import { PLAN_LIMITS } from './types';
 
 /**
@@ -8,9 +8,9 @@ import { PLAN_LIMITS } from './types';
 export async function checkRateLimit(
   kv: KVNamespace,
   workspaceId: string,
-  plan: string
+  plan: Workspace['plan']
 ): Promise<RateLimitResult> {
-  const limit = PLAN_LIMITS[plan]?.requestsPerMinute || PLAN_LIMITS.free.requestsPerMinute;
+  const limit = PLAN_LIMITS[plan].requestsPerMinute;
   const windowSize = 60; // 1 minute window in seconds
   const now = Math.floor(Date.now() / 1000);
   const windowKey = Math.floor(now / windowSize) * windowSize;

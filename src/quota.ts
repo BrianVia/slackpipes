@@ -65,7 +65,7 @@ export async function checkQuota(
  */
 export function getEffectivePlan(
   workspace: Pick<Workspace, 'plan' | 'subscription_status'> | null
-): string {
+): Workspace['plan'] {
   if (!workspace) return 'free';
 
   // If on a paid plan but subscription is not active, downgrade to free
