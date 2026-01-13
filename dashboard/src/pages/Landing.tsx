@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../App';
 import { ArrowRight, Check, Terminal, RotateCcw, Gauge } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8787';
+const API_URL = import.meta.env.VITE_API_URL || 'https://api.slackpipes.com';
 
 export function Landing() {
   const { isAuthenticated } = useAuth();

@@ -266,7 +266,7 @@ export function Billing() {
                   <Check className="w-4 h-4 text-emerald-500" /> 10 webhooks
                 </li>
                 <li className="flex items-center gap-2 text-[var(--color-charcoal)]">
-                  <Check className="w-4 h-4 text-emerald-500" /> 100 requests/min rate limit
+                  <Check className="w-4 h-4 text-emerald-500" /> 1,000 requests/min rate limit
                 </li>
                 <li className="flex items-center gap-2 text-[var(--color-charcoal)]">
                   <Check className="w-4 h-4 text-emerald-500" /> 30 day log retention
@@ -304,7 +304,7 @@ export function Billing() {
                   <Check className="w-4 h-4 text-emerald-500" /> 100 webhooks
                 </li>
                 <li className="flex items-center gap-2 text-[var(--color-charcoal)]">
-                  <Check className="w-4 h-4 text-emerald-500" /> 1,000 requests/min rate limit
+                  <Check className="w-4 h-4 text-emerald-500" /> 10,000 requests/min rate limit
                 </li>
                 <li className="flex items-center gap-2 text-[var(--color-charcoal)]">
                   <Check className="w-4 h-4 text-emerald-500" /> 90 day log retention

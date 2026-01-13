@@ -7,7 +7,7 @@ import { Billing } from './pages/Billing';
 import { Install } from './pages/Install';
 
 // API configuration
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8787';
+const API_URL = import.meta.env.VITE_API_URL || 'https://api.slackpipes.com';
 
 // Auth context
 interface AuthContextType {

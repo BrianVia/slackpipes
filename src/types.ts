@@ -270,7 +270,7 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
   free: {
     webhooks: 1,
     messagesPerMonth: 1000,
-    requestsPerMinute: 10,
+    requestsPerMinute: 100,
     logRetentionDays: 1,
     templates: 0,
     customSlug: false,
@@ -279,7 +279,7 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
   pro: {
     webhooks: 10,
     messagesPerMonth: 50000,
-    requestsPerMinute: 100,
+    requestsPerMinute: 1000,
     logRetentionDays: 30,
     templates: 20,
     customSlug: true,
@@ -288,7 +288,7 @@ export const PLAN_LIMITS: Record<string, PlanLimits> = {
   enterprise: {
     webhooks: 100,
     messagesPerMonth: 500000,
-    requestsPerMinute: 1000,
+    requestsPerMinute: 10000,
     logRetentionDays: 90,
     templates: 100,
     customSlug: true,
