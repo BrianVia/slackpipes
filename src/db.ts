@@ -8,6 +8,26 @@ import type {
 } from './types';
 import { generateId, generateWebhookId, decryptToken, getCurrentPeriod } from './utils';
 
+// Allowlists for permitted column names to prevent SQL injection
+const WORKSPACE_UPDATE_FIELDS = new Set([
+  'name', 'domain', 'access_token', 'bot_user_id', 'installing_user_id',
+  'scopes', 'plan', 'stripe_customer_id', 'stripe_subscription_id',
+  'subscription_status', 'subscription_period_end', 'auth_status',
+  'auth_error', 'updated_at'
+]);
+
+const WEBHOOK_UPDATE_FIELDS = new Set([
+  'name', 'slug', 'default_channel', 'template_id', 'is_active', 'updated_at'
+]);
+
+const TEMPLATE_UPDATE_FIELDS = new Set([
+  'name', 'description', 'template', 'updated_at'
+]);
+
+const REQUEST_LOG_UPDATE_FIELDS = new Set([
+  'method', 'channel', 'status', 'duration_ms', 'error'
+]);
+
 // Workspace operations
 export async function createWorkspace(
   db: D1Database,
@@ -58,7 +78,8 @@ export async function updateWorkspace(
   const values: any[] = [];
 
   for (const [key, value] of Object.entries(updates)) {
-    if (key !== 'id' && key !== 'created_at') {
+    // Only allow whitelisted fields to prevent SQL injection
+    if (WORKSPACE_UPDATE_FIELDS.has(key)) {
       fields.push(`${key} = ?`);
       values.push(value);
     }
@@ -137,7 +158,8 @@ export async function updateWebhook(
   const values: any[] = [];
 
   for (const [key, value] of Object.entries(updates)) {
-    if (key !== 'id' && key !== 'workspace_id' && key !== 'created_at') {
+    // Only allow whitelisted fields to prevent SQL injection
+    if (WEBHOOK_UPDATE_FIELDS.has(key)) {
       fields.push(`${key} = ?`);
       values.push(value);
     }
@@ -210,7 +232,8 @@ export async function updateTemplate(
   const values: any[] = [];
 
   for (const [key, value] of Object.entries(updates)) {
-    if (key !== 'id' && key !== 'workspace_id' && key !== 'created_at') {
+    // Only allow whitelisted fields to prevent SQL injection
+    if (TEMPLATE_UPDATE_FIELDS.has(key)) {
       fields.push(`${key} = ?`);
       values.push(value);
     }
@@ -280,7 +303,8 @@ export async function updateRequestLog(
   const values: any[] = [];
 
   for (const [key, value] of Object.entries(updates)) {
-    if (key !== 'id' && key !== 'webhook_id' && key !== 'timestamp') {
+    // Only allow whitelisted fields to prevent SQL injection
+    if (REQUEST_LOG_UPDATE_FIELDS.has(key)) {
       fields.push(`${key} = ?`);
       values.push(value);
     }
