@@ -31,7 +31,6 @@ export function Landing() {
             <nav className="hidden md:flex items-center gap-8 text-sm text-stone-600">
               <a href="#features" className="hover:text-stone-900 transition">Features</a>
               <a href="#pricing" className="hover:text-stone-900 transition">Pricing</a>
-              <a href="https://github.com/BrianVia/slackpipes" className="hover:text-stone-900 transition">GitHub</a>
             </nav>
             <button
               onClick={handleAddToSlack}
@@ -84,7 +83,7 @@ export function Landing() {
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-600">
                 <span className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-green-600" />
-                  Use channel names, not IDs
+                  Use channel names or IDs
                 </span>
                 <span className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-green-600" />
@@ -165,9 +164,9 @@ export function Landing() {
                 <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-orange-200 transition">
                   <Hash className="w-6 h-6 text-orange-600" />
                 </div>
-                <h3 className="text-lg font-semibold text-stone-900 mb-2">Use channel names</h3>
+                <h3 className="text-lg font-semibold text-stone-900 mb-2">Channel names work</h3>
                 <p className="text-stone-600 leading-relaxed">
-                  Just use <code className="text-orange-600 bg-orange-50 px-1 rounded">#alerts</code> or <code className="text-orange-600 bg-orange-50 px-1 rounded">general</code>. No more hunting for channel IDs.
+                  Use <code className="text-orange-600 bg-orange-50 px-1 rounded">#alerts</code> or <code className="text-orange-600 bg-orange-50 px-1 rounded">general</code> directly. No need to look up channel IDs.
                 </p>
               </div>
 
@@ -356,7 +355,6 @@ export function Landing() {
             <div className="flex gap-6 text-sm text-stone-500">
               <a href="/privacy" className="hover:text-stone-900 transition">Privacy</a>
               <a href="/terms" className="hover:text-stone-900 transition">Terms</a>
-              <a href="https://github.com/BrianVia/slackpipes" className="hover:text-stone-900 transition">GitHub</a>
               <a href="mailto:support@slackpipes.com" className="hover:text-stone-900 transition">Support</a>
             </div>
           </div>
