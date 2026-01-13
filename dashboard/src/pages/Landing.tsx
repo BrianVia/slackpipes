@@ -355,7 +355,7 @@ export function Landing() {
             <div className="flex gap-6 text-sm text-stone-500">
               <a href="/privacy" className="hover:text-stone-900 transition">Privacy</a>
               <a href="/terms" className="hover:text-stone-900 transition">Terms</a>
-              <a href="mailto:support@slackpipes.com" className="hover:text-stone-900 transition">Support</a>
+              <a href="/support" className="hover:text-stone-900 transition">Support</a>
             </div>
           </div>
         </div>
