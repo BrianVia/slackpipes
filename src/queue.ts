@@ -103,19 +103,50 @@ export async function handleQueue(
         message.ack();
       }
     } catch (error) {
-      // Unexpected error
+      // Unexpected error - differentiate retriable vs non-retriable
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      
-      await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
-        status: 'failed',
-        error: errorMessage,
-        duration_ms: timer.elapsed(),
-      });
-      
-      // Don't retry on unexpected errors
-      message.ack();
+      const isTransient = isTransientError(error);
+
+      if (isTransient && message.attempts < 5) {
+        // Retry transient errors (network issues, D1 connection problems, etc.)
+        console.warn(`Transient error (attempt ${message.attempts}), retrying:`, errorMessage);
+        await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
+          status: 'rate_limited', // Using rate_limited as "pending retry" status
+          error: `Transient error (will retry): ${errorMessage}`,
+        }).catch(() => {}); // Best effort log update
+        message.retry({ delaySeconds: Math.min(30 * message.attempts, 300) });
+      } else {
+        // Non-retriable or max retries reached
+        await db.updateRequestLog(env.DB, queueMsg.requestLogId, {
+          status: 'failed',
+          error: errorMessage,
+          duration_ms: timer.elapsed(),
+        });
+        message.ack();
+      }
     }
   }
+}
+
+// Check if an error is transient and should be retried
+function isTransientError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+
+  const transientPatterns = [
+    /network/i,
+    /timeout/i,
+    /ECONNRESET/i,
+    /ENOTFOUND/i,
+    /ETIMEDOUT/i,
+    /D1_ERROR/i,
+    /temporarily unavailable/i,
+    /service unavailable/i,
+    /503/,
+    /502/,
+    /504/,
+  ];
+
+  return transientPatterns.some(pattern => pattern.test(error.message));
 }
 
 // Dead letter queue handler - just log for now
