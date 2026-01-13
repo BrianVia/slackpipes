@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../App';
 import { ArrowRight, Check, Terminal, RotateCcw, Gauge, Hash } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://api.slackpipes.com';
 
+type CodeLang = 'curl' | 'node' | 'python';
+
 export function Landing() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const [codeLang, setCodeLang] = useState<CodeLang>('curl');
 
   if (isAuthenticated) {
     navigate('/dashboard');
@@ -100,47 +104,172 @@ export function Landing() {
             <div className="relative">
               <div className="absolute -inset-4 bg-gradient-to-br from-orange-100/50 to-transparent rounded-2xl -z-10" />
               <div className="bg-stone-900 rounded-lg overflow-hidden shadow-2xl shadow-stone-900/10">
-                <div className="flex items-center gap-2 px-4 py-3 bg-stone-800 border-b border-stone-700">
-                  <div className="flex gap-1.5">
-                    <div className="w-3 h-3 rounded-full bg-stone-600" />
-                    <div className="w-3 h-3 rounded-full bg-stone-600" />
-                    <div className="w-3 h-3 rounded-full bg-stone-600" />
+                <div className="flex items-center justify-between px-4 py-3 bg-stone-800 border-b border-stone-700">
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-1.5">
+                      <div className="w-3 h-3 rounded-full bg-stone-600" />
+                      <div className="w-3 h-3 rounded-full bg-stone-600" />
+                      <div className="w-3 h-3 rounded-full bg-stone-600" />
+                    </div>
                   </div>
-                  <span className="text-xs text-stone-400 font-mono ml-2">terminal</span>
+                  <div className="flex gap-1 text-xs font-mono">
+                    <button
+                      onClick={() => setCodeLang('curl')}
+                      className={`px-3 py-1 rounded transition ${codeLang === 'curl' ? 'bg-stone-700 text-white' : 'text-stone-400 hover:text-stone-300'}`}
+                    >
+                      curl
+                    </button>
+                    <button
+                      onClick={() => setCodeLang('node')}
+                      className={`px-3 py-1 rounded transition ${codeLang === 'node' ? 'bg-stone-700 text-white' : 'text-stone-400 hover:text-stone-300'}`}
+                    >
+                      Node.js
+                    </button>
+                    <button
+                      onClick={() => setCodeLang('python')}
+                      className={`px-3 py-1 rounded transition ${codeLang === 'python' ? 'bg-stone-700 text-white' : 'text-stone-400 hover:text-stone-300'}`}
+                    >
+                      Python
+                    </button>
+                  </div>
                 </div>
                 <div className="p-5 overflow-x-auto">
-                  <pre className="text-sm leading-relaxed">
-                    <code>
-                      <span className="text-stone-500"># Just use the channel name!</span>{'\n'}
-                      <span className="text-stone-300">curl </span>
-                      <span className="text-orange-400">-X POST </span>
-                      <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>
-                      <span className="text-emerald-400">/alerts</span>{'\n'}
-                      <span className="text-stone-300">  -d </span>
-                      <span className="text-amber-300">'{"{"}"text": "Deploy complete!"{"}"}'</span>
-                      {'\n\n'}
-                      <span className="text-stone-500"># Or via header</span>{'\n'}
-                      <span className="text-stone-300">curl </span>
-                      <span className="text-orange-400">-X POST </span>
-                      <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>{'\n'}
-                      <span className="text-stone-300">  </span>
-                      <span className="text-orange-400">-H </span>
-                      <span className="text-amber-300">"X-SlackPipes-Channel: </span>
-                      <span className="text-emerald-400">engineering</span>
-                      <span className="text-amber-300">"</span>{'\n'}
-                      <span className="text-stone-300">  -d </span>
-                      <span className="text-amber-300">'{"{"}"text": "Build passed"{"}"}'</span>
-                      {'\n\n'}
-                      <span className="text-stone-500"># Or in the payload</span>{'\n'}
-                      <span className="text-stone-300">curl </span>
-                      <span className="text-orange-400">-X POST </span>
-                      <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>{'\n'}
-                      <span className="text-stone-300">  -d </span>
-                      <span className="text-amber-300">'{"{"}"text": "Backup done", </span>
-                      <span className="text-emerald-400">"channel": "ops"</span>
-                      <span className="text-amber-300">{"}"}'</span>
-                    </code>
-                  </pre>
+                  {codeLang === 'curl' && (
+                    <pre className="text-sm leading-relaxed">
+                      <code>
+                        <span className="text-stone-500"># Just use the channel name!</span>{'\n'}
+                        <span className="text-stone-300">curl </span>
+                        <span className="text-orange-400">-X POST </span>
+                        <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>
+                        <span className="text-emerald-400">/alerts</span>
+                        <span className="text-stone-300"> \</span>{'\n'}
+                        <span className="text-stone-300">  -H </span>
+                        <span className="text-amber-300">"Content-Type: application/json"</span>
+                        <span className="text-stone-300"> \</span>{'\n'}
+                        <span className="text-stone-300">  -d </span>
+                        <span className="text-amber-300">'{"{"}"text": "Deploy complete!"{"}"}'</span>
+                        {'\n\n'}
+                        <span className="text-stone-500"># Or use a header for the channel</span>{'\n'}
+                        <span className="text-stone-300">curl </span>
+                        <span className="text-orange-400">-X POST </span>
+                        <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>
+                        <span className="text-stone-300"> \</span>{'\n'}
+                        <span className="text-stone-300">  -H </span>
+                        <span className="text-amber-300">"Content-Type: application/json"</span>
+                        <span className="text-stone-300"> \</span>{'\n'}
+                        <span className="text-stone-300">  -H </span>
+                        <span className="text-amber-300">"X-SlackPipes-Channel: </span>
+                        <span className="text-emerald-400">engineering</span>
+                        <span className="text-amber-300">"</span>
+                        <span className="text-stone-300"> \</span>{'\n'}
+                        <span className="text-stone-300">  -d </span>
+                        <span className="text-amber-300">'{"{"}"text": "Build passed"{"}"}'</span>
+                      </code>
+                    </pre>
+                  )}
+                  {codeLang === 'node' && (
+                    <pre className="text-sm leading-relaxed">
+                      <code>
+                        <span className="text-stone-500">// Using fetch (Node 18+)</span>{'\n'}
+                        <span className="text-purple-400">await </span>
+                        <span className="text-blue-400">fetch</span>
+                        <span className="text-stone-300">(</span>
+                        <span className="text-amber-300">'https://api.slackpipes.com/hook/abc123/</span>
+                        <span className="text-emerald-400">alerts</span>
+                        <span className="text-amber-300">'</span>
+                        <span className="text-stone-300">, {'{'}</span>{'\n'}
+                        <span className="text-stone-300">  method: </span>
+                        <span className="text-amber-300">'POST'</span>
+                        <span className="text-stone-300">,</span>{'\n'}
+                        <span className="text-stone-300">  headers: {'{'} </span>
+                        <span className="text-amber-300">'Content-Type'</span>
+                        <span className="text-stone-300">: </span>
+                        <span className="text-amber-300">'application/json'</span>
+                        <span className="text-stone-300"> {'}'},</span>{'\n'}
+                        <span className="text-stone-300">  body: </span>
+                        <span className="text-blue-400">JSON</span>
+                        <span className="text-stone-300">.stringify({'{'}</span>{'\n'}
+                        <span className="text-stone-300">    text: </span>
+                        <span className="text-amber-300">'Deploy complete!'</span>{'\n'}
+                        <span className="text-stone-300">  {'}'})</span>{'\n'}
+                        <span className="text-stone-300">{'}'});</span>
+                        {'\n\n'}
+                        <span className="text-stone-500">// Or specify channel in body</span>{'\n'}
+                        <span className="text-purple-400">await </span>
+                        <span className="text-blue-400">fetch</span>
+                        <span className="text-stone-300">(</span>
+                        <span className="text-amber-300">'https://api.slackpipes.com/hook/abc123'</span>
+                        <span className="text-stone-300">, {'{'}</span>{'\n'}
+                        <span className="text-stone-300">  method: </span>
+                        <span className="text-amber-300">'POST'</span>
+                        <span className="text-stone-300">,</span>{'\n'}
+                        <span className="text-stone-300">  headers: {'{'} </span>
+                        <span className="text-amber-300">'Content-Type'</span>
+                        <span className="text-stone-300">: </span>
+                        <span className="text-amber-300">'application/json'</span>
+                        <span className="text-stone-300"> {'}'},</span>{'\n'}
+                        <span className="text-stone-300">  body: </span>
+                        <span className="text-blue-400">JSON</span>
+                        <span className="text-stone-300">.stringify({'{'}</span>{'\n'}
+                        <span className="text-stone-300">    text: </span>
+                        <span className="text-amber-300">'Build passed'</span>
+                        <span className="text-stone-300">,</span>{'\n'}
+                        <span className="text-stone-300">    channel: </span>
+                        <span className="text-amber-300">'</span>
+                        <span className="text-emerald-400">engineering</span>
+                        <span className="text-amber-300">'</span>{'\n'}
+                        <span className="text-stone-300">  {'}'})</span>{'\n'}
+                        <span className="text-stone-300">{'}'});</span>
+                      </code>
+                    </pre>
+                  )}
+                  {codeLang === 'python' && (
+                    <pre className="text-sm leading-relaxed">
+                      <code>
+                        <span className="text-purple-400">import </span>
+                        <span className="text-stone-300">requests</span>
+                        {'\n\n'}
+                        <span className="text-stone-500"># Channel in URL path</span>{'\n'}
+                        <span className="text-stone-300">requests.</span>
+                        <span className="text-blue-400">post</span>
+                        <span className="text-stone-300">(</span>{'\n'}
+                        <span className="text-stone-300">    </span>
+                        <span className="text-amber-300">"https://api.slackpipes.com/hook/abc123/</span>
+                        <span className="text-emerald-400">alerts</span>
+                        <span className="text-amber-300">"</span>
+                        <span className="text-stone-300">,</span>{'\n'}
+                        <span className="text-stone-300">    json={'{'}</span>
+                        <span className="text-amber-300">"text"</span>
+                        <span className="text-stone-300">: </span>
+                        <span className="text-amber-300">"Deploy complete!"</span>
+                        <span className="text-stone-300">{'}'},</span>{'\n'}
+                        <span className="text-stone-300">)</span>
+                        {'\n\n'}
+                        <span className="text-stone-500"># Or channel in body</span>{'\n'}
+                        <span className="text-stone-300">requests.</span>
+                        <span className="text-blue-400">post</span>
+                        <span className="text-stone-300">(</span>{'\n'}
+                        <span className="text-stone-300">    </span>
+                        <span className="text-amber-300">"https://api.slackpipes.com/hook/abc123"</span>
+                        <span className="text-stone-300">,</span>{'\n'}
+                        <span className="text-stone-300">    json={'{'}</span>{'\n'}
+                        <span className="text-stone-300">        </span>
+                        <span className="text-amber-300">"text"</span>
+                        <span className="text-stone-300">: </span>
+                        <span className="text-amber-300">"Build passed"</span>
+                        <span className="text-stone-300">,</span>{'\n'}
+                        <span className="text-stone-300">        </span>
+                        <span className="text-amber-300">"channel"</span>
+                        <span className="text-stone-300">: </span>
+                        <span className="text-amber-300">"</span>
+                        <span className="text-emerald-400">engineering</span>
+                        <span className="text-amber-300">"</span>
+                        <span className="text-stone-300">,</span>{'\n'}
+                        <span className="text-stone-300">    {'}'},</span>{'\n'}
+                        <span className="text-stone-300">)</span>
+                      </code>
+                    </pre>
+                  )}
                 </div>
               </div>
             </div>
