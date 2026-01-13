@@ -544,9 +544,10 @@ async function handleListChannels(
     return errorResponse('Failed to fetch channels', 500);
   }
 
-  // Cache channel IDs
+  // Cache channel IDs (best-effort, don't fail the request)
   for (const channel of result.channels) {
-    await db.cacheChannelId(env.KV, session.workspaceId, channel.name, channel.id);
+    await db.cacheChannelId(env.KV, session.workspaceId, channel.name, channel.id)
+      .catch(error => console.error(`Failed to cache channel ${channel.name}:`, error));
   }
 
   return jsonResponse({
@@ -718,10 +719,11 @@ async function handleStripeWebhook(
             plan,
           });
 
-          // Invalidate cached webhooks for this workspace
+          // Invalidate cached webhooks for this workspace (best-effort)
           const webhooks = await db.listWebhooks(env.DB, workspaceId);
           for (const webhook of webhooks) {
-            await db.invalidateWebhookCache(env.KV, webhook.id);
+            await db.invalidateWebhookCache(env.KV, webhook.id)
+              .catch(error => console.error(`Failed to invalidate webhook cache ${webhook.id}:`, error));
           }
         }
         break;
@@ -758,10 +760,11 @@ async function handleStripeWebhook(
           plan,
         });
 
-        // Invalidate cached webhooks
+        // Invalidate cached webhooks (best-effort)
         const webhooks = await db.listWebhooks(env.DB, workspace.id);
         for (const webhook of webhooks) {
-          await db.invalidateWebhookCache(env.KV, webhook.id);
+          await db.invalidateWebhookCache(env.KV, webhook.id)
+            .catch(error => console.error(`Failed to invalidate webhook cache ${webhook.id}:`, error));
         }
       }
       break;
@@ -783,9 +786,9 @@ async function handleStripeWebhook(
     }
     }
   } catch (error) {
-    console.error('Stripe webhook error:', error);
+    console.error(`Stripe webhook error for event ${event.type}:`, error);
     return errorResponse(
-      `Webhook processing failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      `Webhook processing failed for ${event.type}: ${error instanceof Error ? error.message : 'Unknown error'}`,
       500
     );
   }
