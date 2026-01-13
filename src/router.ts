@@ -719,6 +719,13 @@ async function handleStripeWebhook(
         const workspaceId = session.metadata?.workspace_id;
 
         if (workspaceId && session.subscription) {
+          // Defense-in-depth: Verify workspace exists before updating
+          const workspace = await db.getWorkspace(env.DB, workspaceId);
+          if (!workspace) {
+            console.error(`Stripe checkout for unknown workspace: ${workspaceId}`);
+            break;
+          }
+
           // Determine plan from price
           const stripe = new StripeClient(env.STRIPE_SECRET_KEY);
           const subscription = await stripe.getSubscription(session.subscription);
