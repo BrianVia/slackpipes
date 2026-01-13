@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../App';
-import { 
-  ArrowLeft, 
-  Copy, 
-  Check, 
+import {
+  ArrowLeft,
+  Copy,
+  Check,
   RefreshCw,
   CheckCircle,
   XCircle,
@@ -67,7 +67,7 @@ export function WebhookDetail() {
         api.get<{ data: RequestLog[] }>(`/api/webhooks/${id}/logs`),
         api.get<{ data: Channel[] }>('/api/channels').catch(() => ({ data: [] })),
       ]);
-      
+
       setWebhook(webhookRes.data);
       setName(webhookRes.data.name);
       setDefaultChannel(webhookRes.data.default_channel || '');
@@ -121,43 +121,56 @@ export function WebhookDetail() {
   function getStatusIcon(status: string) {
     switch (status) {
       case 'delivered':
-        return <CheckCircle className="w-4 h-4 text-green-400" />;
+        return <CheckCircle className="w-4 h-4 text-emerald-600" />;
       case 'failed':
-        return <XCircle className="w-4 h-4 text-red-400" />;
+        return <XCircle className="w-4 h-4 text-red-600" />;
       case 'rate_limited':
-        return <AlertCircle className="w-4 h-4 text-yellow-400" />;
+        return <AlertCircle className="w-4 h-4 text-amber-600" />;
       default:
-        return <Clock className="w-4 h-4 text-slate-400" />;
+        return <Clock className="w-4 h-4 text-[var(--color-stone)]" />;
     }
   }
 
   function getStatusColor(status: string) {
     switch (status) {
       case 'delivered':
-        return 'text-green-400';
+        return 'text-emerald-700';
       case 'failed':
-        return 'text-red-400';
+        return 'text-red-700';
       case 'rate_limited':
-        return 'text-yellow-400';
+        return 'text-amber-700';
       default:
-        return 'text-slate-400';
+        return 'text-[var(--color-stone)]';
+    }
+  }
+
+  function getStatusBg(status: string) {
+    switch (status) {
+      case 'delivered':
+        return 'bg-emerald-50';
+      case 'failed':
+        return 'bg-red-50';
+      case 'rate_limited':
+        return 'bg-amber-50';
+      default:
+        return 'bg-stone-50';
     }
   }
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-[var(--color-cream)] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-[var(--color-orange)] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   if (!webhook) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--color-cream)] flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-xl font-semibold text-white mb-2">Webhook not found</h1>
-          <Link to="/dashboard" className="text-purple-400 hover:underline">
+          <h1 className="text-xl font-semibold text-[var(--color-charcoal)] mb-2">Webhook not found</h1>
+          <Link to="/dashboard" className="text-[var(--color-orange)] hover:underline">
             Back to dashboard
           </Link>
         </div>
@@ -166,12 +179,12 @@ export function WebhookDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-900">
-      <header className="border-b border-slate-800">
+    <div className="min-h-screen bg-[var(--color-cream)]">
+      <header className="border-b border-[var(--color-border)] bg-[var(--color-warm-white)]">
         <div className="container mx-auto px-6 py-4">
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-2 text-slate-400 hover:text-white transition"
+            className="inline-flex items-center gap-2 text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to webhooks
@@ -183,30 +196,30 @@ export function WebhookDetail() {
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Settings Panel */}
           <div className="lg:col-span-1">
-            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <h2 className="text-lg font-semibold text-white mb-6">Settings</h2>
-              
+            <div className="bg-[var(--color-warm-white)] border border-[var(--color-border)] rounded-xl p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-[var(--color-charcoal)] mb-6">Settings</h2>
+
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                  <label className="block text-sm font-medium text-[var(--color-charcoal)] mb-2">
                     Name
                   </label>
                   <input
                     type="text"
                     value={name}
                     onChange={e => setName(e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-2 bg-[var(--color-cream)] border border-[var(--color-border)] rounded-lg text-[var(--color-charcoal)] focus:outline-none focus:border-[var(--color-orange)] focus:ring-2 focus:ring-[var(--color-orange)]/20"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                  <label className="block text-sm font-medium text-[var(--color-charcoal)] mb-2">
                     Default Channel
                   </label>
                   <select
                     value={defaultChannel}
                     onChange={e => setDefaultChannel(e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-2 bg-[var(--color-cream)] border border-[var(--color-border)] rounded-lg text-[var(--color-charcoal)] focus:outline-none focus:border-[var(--color-orange)] focus:ring-2 focus:ring-[var(--color-orange)]/20"
                   >
                     <option value="">No default</option>
                     {channels.map(channel => (
@@ -218,19 +231,19 @@ export function WebhookDetail() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                  <label className="block text-sm font-medium text-[var(--color-charcoal)] mb-2">
                     Webhook URL
                   </label>
                   <div className="flex items-center gap-2">
-                    <code className="flex-1 text-sm text-slate-400 bg-slate-900 px-3 py-2 rounded-lg font-mono truncate">
+                    <code className="flex-1 text-sm text-[var(--color-stone)] bg-stone-100 px-3 py-2 rounded-lg font-mono truncate">
                       {webhook.webhook_url}
                     </code>
                     <button
                       onClick={copyUrl}
-                      className="p-2 text-slate-400 hover:text-white transition"
+                      className="p-2 text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition"
                     >
                       {copiedUrl ? (
-                        <Check className="w-4 h-4 text-green-400" />
+                        <Check className="w-4 h-4 text-emerald-600" />
                       ) : (
                         <Copy className="w-4 h-4" />
                       )}
@@ -241,25 +254,25 @@ export function WebhookDetail() {
                 <button
                   onClick={saveChanges}
                   disabled={saving}
-                  className="w-full px-4 py-2 bg-purple-500 text-white rounded-lg font-medium hover:bg-purple-600 transition disabled:opacity-50"
+                  className="w-full px-4 py-2 bg-[var(--color-orange)] text-white rounded-lg font-medium hover:bg-orange-700 transition disabled:opacity-50 shadow-sm"
                 >
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
 
               {/* Usage Examples */}
-              <div className="mt-8 pt-6 border-t border-slate-700">
-                <h3 className="text-sm font-medium text-slate-300 mb-3">Quick Examples</h3>
+              <div className="mt-8 pt-6 border-t border-[var(--color-border)]">
+                <h3 className="text-sm font-medium text-[var(--color-charcoal)] mb-3">Quick Examples</h3>
                 <div className="space-y-3">
                   <div>
-                    <p className="text-xs text-slate-500 mb-1">Simple message:</p>
-                    <code className="text-xs text-slate-400 bg-slate-900 px-2 py-1 rounded block overflow-x-auto">
+                    <p className="text-xs text-[var(--color-stone)] mb-1">Simple message:</p>
+                    <code className="text-xs text-[var(--color-charcoal)] bg-stone-100 px-2 py-1 rounded block overflow-x-auto font-mono">
                       curl -X POST {webhook.webhook_url} -d '{`{"text":"Hello!"}`}'
                     </code>
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500 mb-1">With channel:</p>
-                    <code className="text-xs text-slate-400 bg-slate-900 px-2 py-1 rounded block overflow-x-auto">
+                    <p className="text-xs text-[var(--color-stone)] mb-1">With channel:</p>
+                    <code className="text-xs text-[var(--color-charcoal)] bg-stone-100 px-2 py-1 rounded block overflow-x-auto font-mono">
                       curl -X POST {webhook.webhook_url}/C0123 -d '{`{"text":"Hi"}`}'
                     </code>
                   </div>
@@ -271,10 +284,10 @@ export function WebhookDetail() {
           {/* Request Logs */}
           <div className="lg:col-span-2">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-white">Request Logs</h2>
+              <h2 className="text-lg font-semibold text-[var(--color-charcoal)]">Request Logs</h2>
               <button
                 onClick={loadData}
-                className="p-2 text-slate-400 hover:text-white transition"
+                className="p-2 text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition"
                 title="Refresh"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -282,15 +295,15 @@ export function WebhookDetail() {
             </div>
 
             {logs.length === 0 ? (
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-12 text-center">
-                <p className="text-slate-400">No requests yet. Send your first webhook!</p>
+              <div className="bg-[var(--color-warm-white)] border border-[var(--color-border)] rounded-xl p-12 text-center shadow-sm">
+                <p className="text-[var(--color-stone)]">No requests yet. Send your first webhook!</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {logs.map(log => (
                   <div
                     key={log.id}
-                    className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 hover:border-slate-600 transition cursor-pointer"
+                    className={`${getStatusBg(log.status)} border border-[var(--color-border)] rounded-lg p-4 hover:shadow-sm transition cursor-pointer`}
                     onClick={() => setSelectedLog(log)}
                   >
                     <div className="flex items-center justify-between">
@@ -300,18 +313,18 @@ export function WebhookDetail() {
                           {log.status}
                         </span>
                         {log.channel && (
-                          <span className="text-sm text-slate-500">
+                          <span className="text-sm text-[var(--color-stone)]">
                             → {log.channel}
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-4">
                         {log.duration_ms && (
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-[var(--color-stone)]">
                             {log.duration_ms}ms
                           </span>
                         )}
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-[var(--color-stone)]">
                           {formatDistanceToNow(new Date(log.timestamp), { addSuffix: true })}
                         </span>
                         {(log.status === 'failed' || log.status === 'rate_limited') && (
@@ -321,7 +334,7 @@ export function WebhookDetail() {
                               replayLog(log.id);
                             }}
                             disabled={replaying === log.id}
-                            className="px-2 py-1 text-xs bg-slate-700 text-slate-300 rounded hover:bg-slate-600 transition disabled:opacity-50"
+                            className="px-2 py-1 text-xs bg-[var(--color-warm-white)] text-[var(--color-charcoal)] rounded border border-[var(--color-border)] hover:bg-stone-50 transition disabled:opacity-50"
                           >
                             {replaying === log.id ? 'Replaying...' : 'Replay'}
                           </button>
@@ -329,7 +342,7 @@ export function WebhookDetail() {
                       </div>
                     </div>
                     {log.error && (
-                      <p className="mt-2 text-sm text-red-400">{log.error}</p>
+                      <p className="mt-2 text-sm text-red-700">{log.error}</p>
                     )}
                   </div>
                 ))}
@@ -341,19 +354,19 @@ export function WebhookDetail() {
 
       {/* Log Detail Modal */}
       {selectedLog && (
-        <div 
-          className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+        <div
+          className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50"
           onClick={() => setSelectedLog(null)}
         >
-          <div 
-            className="bg-slate-800 rounded-2xl p-6 w-full max-w-2xl border border-slate-700 max-h-[80vh] overflow-auto"
+          <div
+            className="bg-[var(--color-warm-white)] rounded-2xl p-6 w-full max-w-2xl border border-[var(--color-border)] max-h-[80vh] overflow-auto shadow-xl"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-white">Request Details</h2>
+              <h2 className="text-lg font-semibold text-[var(--color-charcoal)]">Request Details</h2>
               <button
                 onClick={() => setSelectedLog(null)}
-                className="text-slate-400 hover:text-white"
+                className="text-[var(--color-stone)] hover:text-[var(--color-charcoal)]"
               >
                 ✕
               </button>
@@ -362,22 +375,22 @@ export function WebhookDetail() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-slate-500">Status:</span>
-                  <span className={`ml-2 ${getStatusColor(selectedLog.status)}`}>
+                  <span className="text-[var(--color-stone)]">Status:</span>
+                  <span className={`ml-2 font-medium ${getStatusColor(selectedLog.status)}`}>
                     {selectedLog.status}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">Channel:</span>
-                  <span className="ml-2 text-white">{selectedLog.channel || 'N/A'}</span>
+                  <span className="text-[var(--color-stone)]">Channel:</span>
+                  <span className="ml-2 text-[var(--color-charcoal)]">{selectedLog.channel || 'N/A'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500">Duration:</span>
-                  <span className="ml-2 text-white">{selectedLog.duration_ms || 0}ms</span>
+                  <span className="text-[var(--color-stone)]">Duration:</span>
+                  <span className="ml-2 text-[var(--color-charcoal)]">{selectedLog.duration_ms || 0}ms</span>
                 </div>
                 <div>
-                  <span className="text-slate-500">Time:</span>
-                  <span className="ml-2 text-white">
+                  <span className="text-[var(--color-stone)]">Time:</span>
+                  <span className="ml-2 text-[var(--color-charcoal)]">
                     {new Date(selectedLog.timestamp).toLocaleString()}
                   </span>
                 </div>
@@ -385,8 +398,8 @@ export function WebhookDetail() {
 
               {selectedLog.error && (
                 <div>
-                  <h3 className="text-sm font-medium text-slate-300 mb-2">Error</h3>
-                  <pre className="text-sm text-red-400 bg-slate-900 p-4 rounded-lg overflow-x-auto">
+                  <h3 className="text-sm font-medium text-[var(--color-charcoal)] mb-2">Error</h3>
+                  <pre className="text-sm text-red-700 bg-red-50 p-4 rounded-lg overflow-x-auto border border-red-100">
                     {selectedLog.error}
                   </pre>
                 </div>
@@ -394,8 +407,8 @@ export function WebhookDetail() {
 
               {selectedLog.payload && (
                 <div>
-                  <h3 className="text-sm font-medium text-slate-300 mb-2">Payload</h3>
-                  <pre className="text-sm text-slate-300 bg-slate-900 p-4 rounded-lg overflow-x-auto">
+                  <h3 className="text-sm font-medium text-[var(--color-charcoal)] mb-2">Payload</h3>
+                  <pre className="text-sm text-[var(--color-charcoal)] bg-stone-100 p-4 rounded-lg overflow-x-auto font-mono">
                     {JSON.stringify(JSON.parse(selectedLog.payload), null, 2)}
                   </pre>
                 </div>

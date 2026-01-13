@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../App';
-import { Webhook, Zap, Shield, ArrowRight } from 'lucide-react';
+import { ArrowRight, Check, Terminal, RotateCcw, Gauge } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8787';
 
@@ -17,173 +17,336 @@ export function Landing() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+    <div className="min-h-screen grid-bg">
       {/* Header */}
-      <header className="container mx-auto px-6 py-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center">
-              <Webhook className="w-6 h-6 text-white" />
+      <header className="border-b border-stone-200">
+        <div className="max-w-6xl mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-stone-900 rounded flex items-center justify-center">
+                <span className="text-white font-mono text-sm font-semibold">//</span>
+              </div>
+              <span className="font-semibold text-stone-900 tracking-tight">SlackPipes</span>
             </div>
-            <span className="text-xl font-bold text-white">SlackPipes</span>
+            <nav className="hidden md:flex items-center gap-8 text-sm text-stone-600">
+              <a href="#features" className="hover:text-stone-900 transition">Features</a>
+              <a href="#pricing" className="hover:text-stone-900 transition">Pricing</a>
+              <a href="https://github.com/BrianVia/slackpipes" className="hover:text-stone-900 transition">GitHub</a>
+            </nav>
+            <button
+              onClick={handleAddToSlack}
+              className="px-4 py-2 bg-stone-900 text-white text-sm font-medium rounded hover:bg-stone-800 transition"
+            >
+              Get Started
+            </button>
           </div>
-          <button
-            onClick={handleAddToSlack}
-            className="px-4 py-2 bg-white text-slate-900 rounded-lg font-medium hover:bg-slate-100 transition"
-          >
-            Get Started
-          </button>
         </div>
       </header>
 
       {/* Hero */}
-      <main className="container mx-auto px-6 py-20">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-bold text-white mb-6">
-            One webhook URL.
-            <br />
-            <span className="text-purple-400">Any Slack channel.</span>
-          </h1>
-          <p className="text-xl text-slate-300 mb-10 max-w-2xl mx-auto">
-            Stop creating a new Slack webhook for every channel. SlackPipes gives you a single 
-            endpoint that routes messages anywhere in your workspace.
-          </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-            <button
-              onClick={handleAddToSlack}
-              className="px-8 py-4 bg-purple-500 text-white rounded-xl font-semibold text-lg hover:bg-purple-600 transition flex items-center justify-center gap-2"
-            >
-              Add to Slack
-              <ArrowRight className="w-5 h-5" />
-            </button>
-            <a
-              href="#how-it-works"
-              className="px-8 py-4 border border-slate-600 text-white rounded-xl font-semibold text-lg hover:bg-slate-800 transition"
-            >
-              See How It Works
-            </a>
-          </div>
+      <main>
+        <section className="max-w-6xl mx-auto px-6 pt-20 pb-32">
+          <div className="grid lg:grid-cols-2 gap-16 items-start">
+            {/* Left: Copy */}
+            <div className="lg:pt-8">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-50 border border-orange-200 rounded-full text-sm text-orange-700 font-medium mb-6">
+                <span className="w-1.5 h-1.5 bg-orange-500 rounded-full" />
+                Now in public beta
+              </div>
 
-          {/* Code example */}
-          <div className="bg-slate-800/50 rounded-2xl p-6 text-left max-w-2xl mx-auto border border-slate-700">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-3 h-3 rounded-full bg-red-500" />
-              <div className="w-3 h-3 rounded-full bg-yellow-500" />
-              <div className="w-3 h-3 rounded-full bg-green-500" />
+              <h1 className="text-4xl md:text-5xl font-bold text-stone-900 tracking-tight leading-[1.1] mb-6">
+                One webhook.
+                <br />
+                <span className="text-orange-600">Any channel.</span>
+              </h1>
+
+              <p className="text-lg text-stone-600 leading-relaxed mb-8 max-w-lg">
+                Slack limits you to one webhook URL per channel. SlackPipes gives you a single endpoint that routes messages anywhere in your workspace.
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-3 mb-12">
+                <button
+                  onClick={handleAddToSlack}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-orange-600 text-white font-semibold rounded hover:bg-orange-700 transition group"
+                >
+                  Add to Slack
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </button>
+                <a
+                  href="#features"
+                  className="inline-flex items-center justify-center px-6 py-3 border border-stone-300 text-stone-700 font-semibold rounded hover:border-stone-400 hover:bg-stone-50 transition"
+                >
+                  See how it works
+                </a>
+              </div>
+
+              {/* Quick benefits */}
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-600">
+                <span className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-green-600" />
+                  Free tier available
+                </span>
+                <span className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-green-600" />
+                  5-minute setup
+                </span>
+                <span className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-green-600" />
+                  No credit card required
+                </span>
+              </div>
             </div>
-            <pre className="text-sm text-slate-300 overflow-x-auto">
-              <code>{`# Send to #alerts channel
-curl -X POST https://api.slackpipe.dev/webhook/abc123 \\
-  -H "Content-Type: application/json" \\
-  -d '{"text": "Deploy complete!", "channel": "C0123ALERTS"}'
 
-# Or specify channel in the URL
-curl -X POST https://api.slackpipe.dev/webhook/abc123/C0123ALERTS \\
-  -d '{"text": "Server is down!"}'
-
-# Or use a header
-curl -X POST https://api.slackpipe.dev/webhook/abc123 \\
-  -H "X-SlackPipes-Channel: C0123ALERTS" \\
-  -d '{"text": "Backup complete"}'`}</code>
-            </pre>
+            {/* Right: Code example */}
+            <div className="relative">
+              <div className="absolute -inset-4 bg-gradient-to-br from-orange-100/50 to-transparent rounded-2xl -z-10" />
+              <div className="bg-stone-900 rounded-lg overflow-hidden shadow-2xl shadow-stone-900/10">
+                <div className="flex items-center gap-2 px-4 py-3 bg-stone-800 border-b border-stone-700">
+                  <div className="flex gap-1.5">
+                    <div className="w-3 h-3 rounded-full bg-stone-600" />
+                    <div className="w-3 h-3 rounded-full bg-stone-600" />
+                    <div className="w-3 h-3 rounded-full bg-stone-600" />
+                  </div>
+                  <span className="text-xs text-stone-400 font-mono ml-2">terminal</span>
+                </div>
+                <div className="p-5 overflow-x-auto">
+                  <pre className="text-sm leading-relaxed">
+                    <code>
+                      <span className="text-stone-500"># Route by URL path</span>{'\n'}
+                      <span className="text-stone-300">curl </span>
+                      <span className="text-orange-400">-X POST </span>
+                      <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>
+                      <span className="text-emerald-400">/C0ALERTS</span>{'\n'}
+                      <span className="text-stone-300">  -d </span>
+                      <span className="text-amber-300">'{"{"}"text": "Deploy complete!"{"}"}'</span>
+                      {'\n\n'}
+                      <span className="text-stone-500"># Or use a header</span>{'\n'}
+                      <span className="text-stone-300">curl </span>
+                      <span className="text-orange-400">-X POST </span>
+                      <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>{'\n'}
+                      <span className="text-stone-300">  </span>
+                      <span className="text-orange-400">-H </span>
+                      <span className="text-amber-300">"X-Channel: C0ALERTS"</span>{'\n'}
+                      <span className="text-stone-300">  -d </span>
+                      <span className="text-amber-300">'{"{"}"text": "Server restarted"{"}"}'</span>
+                      {'\n\n'}
+                      <span className="text-stone-500"># Or in the payload</span>{'\n'}
+                      <span className="text-stone-300">curl </span>
+                      <span className="text-orange-400">-X POST </span>
+                      <span className="text-blue-400">api.slackpipes.com/hook/abc123</span>{'\n'}
+                      <span className="text-stone-300">  -d </span>
+                      <span className="text-amber-300">'{"{"}"text": "Backup done", </span>
+                      <span className="text-emerald-400">"channel": "C0OPS"</span>
+                      <span className="text-amber-300">{"}"}'</span>
+                    </code>
+                  </pre>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
 
         {/* Features */}
-        <div id="how-it-works" className="mt-32 grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-          <div className="bg-slate-800/30 rounded-2xl p-8 border border-slate-700">
-            <div className="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center mb-4">
-              <Webhook className="w-6 h-6 text-purple-400" />
+        <section id="features" className="border-t border-stone-200 bg-white">
+          <div className="max-w-6xl mx-auto px-6 py-24">
+            <div className="max-w-2xl mb-16">
+              <h2 className="text-3xl font-bold text-stone-900 tracking-tight mb-4">
+                Built for developers
+              </h2>
+              <p className="text-lg text-stone-600">
+                Everything you need to route Slack messages reliably, without fighting rate limits or managing multiple webhooks.
+              </p>
             </div>
-            <h3 className="text-xl font-semibold text-white mb-2">Dynamic Routing</h3>
-            <p className="text-slate-400">
-              Route messages to any channel via URL path, query param, header, or body field. 
-              Set a default channel as fallback.
-            </p>
-          </div>
 
-          <div className="bg-slate-800/30 rounded-2xl p-8 border border-slate-700">
-            <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center mb-4">
-              <Zap className="w-6 h-6 text-green-400" />
-            </div>
-            <h3 className="text-xl font-semibold text-white mb-2">Request Logging</h3>
-            <p className="text-slate-400">
-              Full visibility into every request. See payloads, delivery status, and Slack 
-              responses. Replay failed messages with one click.
-            </p>
-          </div>
+            <div className="grid md:grid-cols-3 gap-8">
+              <div className="group">
+                <div className="w-12 h-12 bg-stone-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-orange-50 transition">
+                  <Terminal className="w-6 h-6 text-stone-600 group-hover:text-orange-600 transition" />
+                </div>
+                <h3 className="text-lg font-semibold text-stone-900 mb-2">Dynamic routing</h3>
+                <p className="text-stone-600 leading-relaxed">
+                  Send to any channel via URL path, query param, header, or body field. Set a default as fallback.
+                </p>
+              </div>
 
-          <div className="bg-slate-800/30 rounded-2xl p-8 border border-slate-700">
-            <div className="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center mb-4">
-              <Shield className="w-6 h-6 text-blue-400" />
+              <div className="group">
+                <div className="w-12 h-12 bg-stone-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-orange-50 transition">
+                  <RotateCcw className="w-6 h-6 text-stone-600 group-hover:text-orange-600 transition" />
+                </div>
+                <h3 className="text-lg font-semibold text-stone-900 mb-2">Request logging</h3>
+                <p className="text-stone-600 leading-relaxed">
+                  Full visibility into every request. See payloads, delivery status, errors. Replay failed messages with one click.
+                </p>
+              </div>
+
+              <div className="group">
+                <div className="w-12 h-12 bg-stone-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-orange-50 transition">
+                  <Gauge className="w-6 h-6 text-stone-600 group-hover:text-orange-600 transition" />
+                </div>
+                <h3 className="text-lg font-semibold text-stone-900 mb-2">Rate limit handling</h3>
+                <p className="text-stone-600 leading-relaxed">
+                  Built-in queuing with exponential backoff. Never lose a message to Slack's rate limits.
+                </p>
+              </div>
             </div>
-            <h3 className="text-xl font-semibold text-white mb-2">Rate Limit Handling</h3>
-            <p className="text-slate-400">
-              Built-in queuing and retry logic. Never lose a message to Slack's rate limits. 
-              We buffer and deliver reliably.
-            </p>
           </div>
-        </div>
+        </section>
 
         {/* Pricing */}
-        <div className="mt-32 max-w-4xl mx-auto">
-          <h2 className="text-3xl font-bold text-white text-center mb-12">Simple Pricing</h2>
-          
-          <div className="grid md:grid-cols-3 gap-6">
-            <div className="bg-slate-800/30 rounded-2xl p-8 border border-slate-700">
-              <h3 className="text-lg font-semibold text-white mb-1">Free</h3>
-              <div className="text-3xl font-bold text-white mb-4">$0</div>
-              <ul className="space-y-2 text-slate-400 text-sm">
-                <li>• 1 webhook</li>
-                <li>• 1,000 messages/month</li>
-                <li>• 24-hour log retention</li>
-              </ul>
+        <section id="pricing" className="border-t border-stone-200">
+          <div className="max-w-6xl mx-auto px-6 py-24">
+            <div className="max-w-2xl mb-16">
+              <h2 className="text-3xl font-bold text-stone-900 tracking-tight mb-4">
+                Simple, honest pricing
+              </h2>
+              <p className="text-lg text-stone-600">
+                Pay for what you use. No hidden fees, no artificial limits on webhooks.
+              </p>
             </div>
 
-            <div className="bg-purple-500/20 rounded-2xl p-8 border border-purple-500 relative">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-purple-500 text-white text-xs font-semibold px-3 py-1 rounded-full">
-                Popular
+            <div className="grid md:grid-cols-3 gap-6">
+              {/* Free */}
+              <div className="bg-white border border-stone-200 rounded-lg p-8">
+                <div className="mb-6">
+                  <h3 className="font-semibold text-stone-900 mb-1">Free</h3>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-4xl font-bold text-stone-900">$0</span>
+                  </div>
+                </div>
+                <ul className="space-y-3 mb-8">
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    1,000 messages/month
+                  </li>
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    24-hour log retention
+                  </li>
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    Unlimited webhooks
+                  </li>
+                </ul>
+                <button
+                  onClick={handleAddToSlack}
+                  className="w-full py-2.5 border border-stone-300 text-stone-700 font-medium rounded hover:bg-stone-50 transition"
+                >
+                  Get started
+                </button>
               </div>
-              <h3 className="text-lg font-semibold text-white mb-1">Pro</h3>
-              <div className="text-3xl font-bold text-white mb-4">$15<span className="text-lg font-normal text-slate-400">/mo</span></div>
-              <ul className="space-y-2 text-slate-300 text-sm">
-                <li>• 10 webhooks</li>
-                <li>• 50,000 messages/month</li>
-                <li>• 30-day log retention</li>
-                <li>• Message templates</li>
-                <li>• Request replay</li>
-              </ul>
-            </div>
 
-            <div className="bg-slate-800/30 rounded-2xl p-8 border border-slate-700">
-              <h3 className="text-lg font-semibold text-white mb-1">Enterprise</h3>
-              <div className="text-3xl font-bold text-white mb-4">$49<span className="text-lg font-normal text-slate-400">/mo</span></div>
-              <ul className="space-y-2 text-slate-400 text-sm">
-                <li>• Unlimited webhooks</li>
-                <li>• 500,000 messages/month</li>
-                <li>• 90-day log retention</li>
-                <li>• Custom domains</li>
-                <li>• Priority support</li>
-              </ul>
+              {/* Pro */}
+              <div className="bg-white border-2 border-orange-600 rounded-lg p-8 relative">
+                <div className="absolute -top-3 left-6 px-3 py-1 bg-orange-600 text-white text-xs font-semibold rounded">
+                  Popular
+                </div>
+                <div className="mb-6">
+                  <h3 className="font-semibold text-stone-900 mb-1">Pro</h3>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-4xl font-bold text-stone-900">$15</span>
+                    <span className="text-stone-500">/mo</span>
+                  </div>
+                </div>
+                <ul className="space-y-3 mb-8">
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    50,000 messages/month
+                  </li>
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    30-day log retention
+                  </li>
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    Message templates
+                  </li>
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    Request replay
+                  </li>
+                </ul>
+                <button
+                  onClick={handleAddToSlack}
+                  className="w-full py-2.5 bg-orange-600 text-white font-medium rounded hover:bg-orange-700 transition"
+                >
+                  Get started
+                </button>
+              </div>
+
+              {/* Enterprise */}
+              <div className="bg-white border border-stone-200 rounded-lg p-8">
+                <div className="mb-6">
+                  <h3 className="font-semibold text-stone-900 mb-1">Enterprise</h3>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-4xl font-bold text-stone-900">$49</span>
+                    <span className="text-stone-500">/mo</span>
+                  </div>
+                </div>
+                <ul className="space-y-3 mb-8">
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    500,000 messages/month
+                  </li>
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    90-day log retention
+                  </li>
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    Custom domains
+                  </li>
+                  <li className="flex items-center gap-3 text-stone-600">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                    Priority support
+                  </li>
+                </ul>
+                <button
+                  onClick={handleAddToSlack}
+                  className="w-full py-2.5 border border-stone-300 text-stone-700 font-medium rounded hover:bg-stone-50 transition"
+                >
+                  Get started
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
+
+        {/* CTA */}
+        <section className="border-t border-stone-200 bg-stone-900">
+          <div className="max-w-6xl mx-auto px-6 py-20 text-center">
+            <h2 className="text-3xl font-bold text-white tracking-tight mb-4">
+              Ready to simplify your Slack integrations?
+            </h2>
+            <p className="text-lg text-stone-400 mb-8 max-w-xl mx-auto">
+              Set up in 5 minutes. No credit card required.
+            </p>
+            <button
+              onClick={handleAddToSlack}
+              className="inline-flex items-center gap-2 px-8 py-4 bg-white text-stone-900 font-semibold rounded hover:bg-stone-100 transition group"
+            >
+              Add to Slack
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </button>
+          </div>
+        </section>
       </main>
 
       {/* Footer */}
-      <footer className="container mx-auto px-6 py-12 mt-20 border-t border-slate-800">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-purple-500 rounded-lg flex items-center justify-center">
-              <Webhook className="w-4 h-4 text-white" />
+      <footer className="border-t border-stone-200 bg-white">
+        <div className="max-w-6xl mx-auto px-6 py-8">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-6 h-6 bg-stone-900 rounded flex items-center justify-center">
+                <span className="text-white font-mono text-xs font-semibold">//</span>
+              </div>
+              <span className="text-sm text-stone-600">SlackPipes</span>
             </div>
-            <span className="font-semibold text-white">SlackPipes</span>
-          </div>
-          <div className="flex gap-6 text-sm text-slate-400">
-            <a href="/privacy" className="hover:text-white transition">Privacy</a>
-            <a href="/terms" className="hover:text-white transition">Terms</a>
-            <a href="mailto:support@slackpipe.dev" className="hover:text-white transition">Support</a>
+            <div className="flex gap-6 text-sm text-stone-500">
+              <a href="/privacy" className="hover:text-stone-900 transition">Privacy</a>
+              <a href="/terms" className="hover:text-stone-900 transition">Terms</a>
+              <a href="https://github.com/BrianVia/slackpipes" className="hover:text-stone-900 transition">GitHub</a>
+              <a href="mailto:support@slackpipes.com" className="hover:text-stone-900 transition">Support</a>
+            </div>
           </div>
         </div>
       </footer>

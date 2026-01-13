@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, useAuth } from '../App';
-import { 
-  Webhook, 
-  Plus, 
-  Copy, 
-  Check, 
-  ExternalLink, 
-  ToggleLeft, 
+import {
+  Webhook,
+  Plus,
+  Copy,
+  Check,
+  ExternalLink,
+  ToggleLeft,
   ToggleRight,
   LogOut,
   Trash2
@@ -59,7 +59,7 @@ export function Dashboard() {
       await api.patch(`/api/webhooks/${webhook.id}`, {
         is_active: !webhook.is_active,
       });
-      setWebhooks(webhooks.map(w => 
+      setWebhooks(webhooks.map(w =>
         w.id === webhook.id ? { ...w, is_active: w.is_active ? 0 : 1 } : w
       ));
     } catch (error) {
@@ -69,7 +69,7 @@ export function Dashboard() {
 
   async function createWebhook() {
     if (!newWebhookName.trim()) return;
-    
+
     setCreating(true);
     try {
       const response = await api.post<{ success: boolean; data: WebhookData }>('/api/webhooks', {
@@ -90,7 +90,7 @@ export function Dashboard() {
     if (!confirm('Are you sure you want to delete this webhook? This cannot be undone.')) {
       return;
     }
-    
+
     try {
       await api.delete(`/api/webhooks/${id}`);
       setWebhooks(webhooks.filter(w => w.id !== id));
@@ -105,20 +105,20 @@ export function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-900">
+    <div className="min-h-screen bg-[var(--color-cream)]">
       {/* Header */}
-      <header className="border-b border-slate-800">
+      <header className="border-b border-[var(--color-border)] bg-[var(--color-warm-white)]">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-purple-500 rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-[var(--color-orange)] rounded-lg flex items-center justify-center">
                 <Webhook className="w-4 h-4 text-white" />
               </div>
-              <span className="font-semibold text-white">SlackPipes</span>
+              <span className="font-semibold text-[var(--color-charcoal)]">SlackPipes</span>
             </div>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2 text-slate-400 hover:text-white transition"
+              className="flex items-center gap-2 text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition"
             >
               <LogOut className="w-4 h-4" />
               <span className="text-sm">Logout</span>
@@ -129,10 +129,10 @@ export function Dashboard() {
 
       <main className="container mx-auto px-6 py-8">
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-bold text-white">Webhooks</h1>
+          <h1 className="text-2xl font-bold text-[var(--color-charcoal)]">Webhooks</h1>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-purple-500 text-white rounded-lg font-medium hover:bg-purple-600 transition"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--color-orange)] text-white rounded-lg font-medium hover:bg-orange-700 transition shadow-sm"
           >
             <Plus className="w-4 h-4" />
             New Webhook
@@ -141,18 +141,18 @@ export function Dashboard() {
 
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-[var(--color-orange)] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : webhooks.length === 0 ? (
           <div className="text-center py-20">
-            <div className="w-16 h-16 bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Webhook className="w-8 h-8 text-slate-600" />
+            <div className="w-16 h-16 bg-[var(--color-orange-light)] rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <Webhook className="w-8 h-8 text-[var(--color-orange)]" />
             </div>
-            <h2 className="text-xl font-semibold text-white mb-2">No webhooks yet</h2>
-            <p className="text-slate-400 mb-6">Create your first webhook to start routing messages to Slack.</p>
+            <h2 className="text-xl font-semibold text-[var(--color-charcoal)] mb-2">No webhooks yet</h2>
+            <p className="text-[var(--color-stone)] mb-6">Create your first webhook to start routing messages to Slack.</p>
             <button
               onClick={() => setShowCreateModal(true)}
-              className="px-6 py-3 bg-purple-500 text-white rounded-lg font-medium hover:bg-purple-600 transition"
+              className="px-6 py-3 bg-[var(--color-orange)] text-white rounded-lg font-medium hover:bg-orange-700 transition shadow-sm"
             >
               Create Webhook
             </button>
@@ -162,37 +162,37 @@ export function Dashboard() {
             {webhooks.map(webhook => (
               <div
                 key={webhook.id}
-                className="bg-slate-800/50 border border-slate-700 rounded-xl p-6"
+                className="bg-[var(--color-warm-white)] border border-[var(--color-border)] rounded-xl p-6 shadow-sm hover:shadow-md transition"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3 mb-2">
                       <Link
                         to={`/webhooks/${webhook.id}`}
-                        className="text-lg font-semibold text-white hover:text-purple-400 transition"
+                        className="text-lg font-semibold text-[var(--color-charcoal)] hover:text-[var(--color-orange)] transition"
                       >
                         {webhook.name}
                       </Link>
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                        webhook.is_active 
-                          ? 'bg-green-500/20 text-green-400'
-                          : 'bg-slate-600/50 text-slate-400'
+                        webhook.is_active
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-stone-100 text-stone-500'
                       }`}>
                         {webhook.is_active ? 'Active' : 'Disabled'}
                       </span>
                     </div>
-                    
+
                     <div className="flex items-center gap-2 mb-3">
-                      <code className="text-sm text-slate-400 bg-slate-900 px-3 py-1.5 rounded-lg font-mono truncate">
+                      <code className="text-sm text-[var(--color-stone)] bg-stone-100 px-3 py-1.5 rounded-lg font-mono truncate">
                         {webhook.webhook_url}
                       </code>
                       <button
                         onClick={() => copyToClipboard(webhook.webhook_url, webhook.id)}
-                        className="p-1.5 text-slate-400 hover:text-white transition"
+                        className="p-1.5 text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition"
                         title="Copy URL"
                       >
                         {copiedId === webhook.id ? (
-                          <Check className="w-4 h-4 text-green-400" />
+                          <Check className="w-4 h-4 text-emerald-600" />
                         ) : (
                           <Copy className="w-4 h-4" />
                         )}
@@ -200,8 +200,8 @@ export function Dashboard() {
                     </div>
 
                     {webhook.default_channel && (
-                      <p className="text-sm text-slate-500">
-                        Default channel: <code className="text-slate-400">{webhook.default_channel}</code>
+                      <p className="text-sm text-[var(--color-stone)]">
+                        Default channel: <code className="text-[var(--color-charcoal)] bg-stone-100 px-1.5 py-0.5 rounded">{webhook.default_channel}</code>
                       </p>
                     )}
                   </div>
@@ -209,25 +209,25 @@ export function Dashboard() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => toggleWebhook(webhook)}
-                      className="p-2 text-slate-400 hover:text-white transition"
+                      className="p-2 text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition"
                       title={webhook.is_active ? 'Disable' : 'Enable'}
                     >
                       {webhook.is_active ? (
-                        <ToggleRight className="w-6 h-6 text-green-400" />
+                        <ToggleRight className="w-6 h-6 text-emerald-600" />
                       ) : (
                         <ToggleLeft className="w-6 h-6" />
                       )}
                     </button>
                     <Link
                       to={`/webhooks/${webhook.id}`}
-                      className="p-2 text-slate-400 hover:text-white transition"
+                      className="p-2 text-[var(--color-stone)] hover:text-[var(--color-charcoal)] transition"
                       title="View details"
                     >
                       <ExternalLink className="w-5 h-5" />
                     </Link>
                     <button
                       onClick={() => deleteWebhook(webhook.id)}
-                      className="p-2 text-slate-400 hover:text-red-400 transition"
+                      className="p-2 text-[var(--color-stone)] hover:text-red-600 transition"
                       title="Delete"
                     >
                       <Trash2 className="w-5 h-5" />
@@ -242,11 +242,11 @@ export function Dashboard() {
 
       {/* Create Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-slate-800 rounded-2xl p-6 w-full max-w-md border border-slate-700">
-            <h2 className="text-xl font-semibold text-white mb-4">Create Webhook</h2>
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+          <div className="bg-[var(--color-warm-white)] rounded-2xl p-6 w-full max-w-md border border-[var(--color-border)] shadow-xl">
+            <h2 className="text-xl font-semibold text-[var(--color-charcoal)] mb-4">Create Webhook</h2>
             <div className="mb-6">
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--color-charcoal)] mb-2">
                 Webhook Name
               </label>
               <input
@@ -254,21 +254,21 @@ export function Dashboard() {
                 value={newWebhookName}
                 onChange={e => setNewWebhookName(e.target.value)}
                 placeholder="Production Alerts"
-                className="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                className="w-full px-4 py-2 bg-[var(--color-cream)] border border-[var(--color-border)] rounded-lg text-[var(--color-charcoal)] placeholder-[var(--color-stone)] focus:outline-none focus:border-[var(--color-orange)] focus:ring-2 focus:ring-[var(--color-orange)]/20"
                 autoFocus
               />
             </div>
             <div className="flex gap-3">
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="flex-1 px-4 py-2 border border-slate-600 text-white rounded-lg font-medium hover:bg-slate-700 transition"
+                className="flex-1 px-4 py-2 border border-[var(--color-border)] text-[var(--color-charcoal)] rounded-lg font-medium hover:bg-stone-50 transition"
               >
                 Cancel
               </button>
               <button
                 onClick={createWebhook}
                 disabled={!newWebhookName.trim() || creating}
-                className="flex-1 px-4 py-2 bg-purple-500 text-white rounded-lg font-medium hover:bg-purple-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2 bg-[var(--color-orange)] text-white rounded-lg font-medium hover:bg-orange-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {creating ? 'Creating...' : 'Create'}
               </button>
