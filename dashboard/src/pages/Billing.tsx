@@ -72,8 +72,9 @@ export function Billing() {
     try {
       const response = await api.post<{ success: boolean; data: { url: string } }>('/api/billing/portal');
       window.location.href = response.data.url;
-    } catch (error) {
-      console.error('Failed to open billing portal:', error);
+    } catch (err) {
+      console.error('Failed to open billing portal:', err);
+      alert(err instanceof Error ? err.message : 'Failed to open billing portal. Please try again.');
     }
   }
 

@@ -54,6 +54,7 @@ export function WebhookDetail() {
   const [name, setName] = useState('');
   const [defaultChannel, setDefaultChannel] = useState('');
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Quick test
   const [testChannel, setTestChannel] = useState('');
@@ -119,14 +120,17 @@ export function WebhookDetail() {
   async function saveChanges() {
     if (!webhook) return;
     setSaving(true);
+    setSaveError(null);
     try {
       await api.patch(`/api/webhooks/${id}`, {
         name,
         default_channel: defaultChannel || null,
       });
       setWebhook({ ...webhook, name, default_channel: defaultChannel || null });
-    } catch (error) {
-      console.error('Failed to save:', error);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to save changes';
+      console.error('Failed to save:', err);
+      setSaveError(message);
     } finally {
       setSaving(false);
     }
@@ -310,6 +314,12 @@ export function WebhookDetail() {
                 >
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>
+                {saveError && (
+                  <p className="mt-2 text-sm text-red-600 flex items-center gap-1">
+                    <XCircle className="w-4 h-4" />
+                    {saveError}
+                  </p>
+                )}
               </div>
 
               {/* Quick Test */}

@@ -40,6 +40,8 @@ export function Dashboard() {
   const navigate = useNavigate();
   const [webhooks, setWebhooks] = useState<WebhookData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newWebhookName, setNewWebhookName] = useState('');
@@ -54,6 +56,10 @@ export function Dashboard() {
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [showQuickTest, setShowQuickTest] = useState(true);
 
+  // Code examples language
+  type CodeLang = 'curl' | 'node' | 'python';
+  const [codeLang, setCodeLang] = useState<CodeLang>('curl');
+
   useEffect(() => {
     loadWebhooks();
     loadChannels();
@@ -67,17 +73,21 @@ export function Dashboard() {
       const general = response.data.find(c => c.name === 'general');
       if (general) setTestChannel(general.id);
       else if (response.data.length > 0) setTestChannel(response.data[0].id);
-    } catch (error) {
-      console.error('Failed to load channels:', error);
+    } catch (err) {
+      console.error('Failed to load channels:', err);
+      // Non-critical - channels are optional, empty list is fine
     }
   }
 
   async function loadWebhooks() {
+    setError(null);
     try {
       const response = await api.get<{ success: boolean; data: WebhookData[] }>('/api/webhooks');
       setWebhooks(response.data);
-    } catch (error) {
-      console.error('Failed to load webhooks:', error);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to load webhooks';
+      console.error('Failed to load webhooks:', err);
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -124,6 +134,7 @@ export function Dashboard() {
   }
 
   async function toggleWebhook(webhook: WebhookData) {
+    setActionError(null);
     try {
       await api.patch(`/api/webhooks/${webhook.id}`, {
         is_active: !webhook.is_active,
@@ -131,8 +142,10 @@ export function Dashboard() {
       setWebhooks(webhooks.map(w =>
         w.id === webhook.id ? { ...w, is_active: w.is_active ? 0 : 1 } : w
       ));
-    } catch (error) {
-      console.error('Failed to toggle webhook:', error);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to toggle webhook';
+      console.error('Failed to toggle webhook:', err);
+      setActionError(message);
     }
   }
 
@@ -160,11 +173,14 @@ export function Dashboard() {
       return;
     }
 
+    setActionError(null);
     try {
       await api.delete(`/api/webhooks/${id}`);
       setWebhooks(webhooks.filter(w => w.id !== id));
-    } catch (error) {
-      console.error('Failed to delete webhook:', error);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to delete webhook';
+      console.error('Failed to delete webhook:', err);
+      setActionError(message);
     }
   }
 
@@ -206,6 +222,22 @@ export function Dashboard() {
       </header>
 
       <main className="container mx-auto px-6 py-8">
+        {/* Action Error Banner */}
+        {actionError && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <XCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+              <p className="text-red-800">{actionError}</p>
+            </div>
+            <button
+              onClick={() => setActionError(null)}
+              className="text-red-600 hover:text-red-800 transition text-sm font-medium"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-2xl font-bold text-[var(--color-charcoal)]">Webhooks</h1>
           <button
@@ -310,10 +342,59 @@ export function Dashboard() {
                     </div>
                   </div>
 
-                  <div className="hidden lg:block w-64 text-sm text-[var(--color-stone)] space-y-2 border-l border-orange-200 pl-6">
-                    <p className="font-medium text-[var(--color-charcoal)]">How it works</p>
-                    <p>This sends a test message via your first active webhook to the selected channel.</p>
-                    <p>The message is sent using the <code className="bg-white px-1 rounded">X-SlackPipes-Channel</code> header for routing.</p>
+                  <div className="hidden lg:block flex-1 border-l border-orange-200 pl-6">
+                    <div className="flex items-center justify-between mb-3">
+                      <p className="text-sm font-medium text-[var(--color-charcoal)]">Code Examples</p>
+                      <div className="flex gap-1 bg-white/60 p-0.5 rounded-lg">
+                        {(['curl', 'node', 'python'] as const).map(lang => (
+                          <button
+                            key={lang}
+                            onClick={() => setCodeLang(lang)}
+                            className={`px-2 py-0.5 text-xs rounded transition ${
+                              codeLang === lang
+                                ? 'bg-white text-[var(--color-charcoal)] shadow-sm'
+                                : 'text-[var(--color-stone)] hover:text-[var(--color-charcoal)]'
+                            }`}
+                          >
+                            {lang === 'node' ? 'Node.js' : lang === 'python' ? 'Python' : 'curl'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    {webhooks.length > 0 && (
+                      <div className="text-xs space-y-2">
+                        {codeLang === 'curl' && (
+                          <code className="text-[var(--color-charcoal)] bg-white/80 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`curl -X POST \\
+  ${webhooks[0].webhook_url}/general \\
+  -H "Content-Type: application/json" \\
+  -d '{"text":"Hello!"}'`}
+                          </code>
+                        )}
+                        {codeLang === 'node' && (
+                          <code className="text-[var(--color-charcoal)] bg-white/80 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`await fetch("${webhooks[0].webhook_url}/general", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ text: "Hello!" })
+});`}
+                          </code>
+                        )}
+                        {codeLang === 'python' && (
+                          <code className="text-[var(--color-charcoal)] bg-white/80 px-2 py-1.5 rounded block overflow-x-auto font-mono whitespace-pre">
+{`import requests
+
+requests.post(
+    "${webhooks[0].webhook_url}/general",
+    json={"text": "Hello!"}
+)`}
+                          </code>
+                        )}
+                        <p className="text-[var(--color-stone)] text-xs mt-2">
+                          Use channel names or IDs in path, header, or body.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -324,6 +405,20 @@ export function Dashboard() {
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <div className="w-8 h-8 border-2 border-[var(--color-orange)] border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : error ? (
+          <div className="text-center py-20">
+            <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <XCircle className="w-8 h-8 text-red-600" />
+            </div>
+            <h2 className="text-xl font-semibold text-[var(--color-charcoal)] mb-2">Failed to load webhooks</h2>
+            <p className="text-[var(--color-stone)] mb-6">{error}</p>
+            <button
+              onClick={loadWebhooks}
+              className="px-6 py-3 bg-[var(--color-orange)] text-white rounded-lg font-medium hover:bg-orange-700 transition shadow-sm"
+            >
+              Try Again
+            </button>
           </div>
         ) : webhooks.length === 0 ? (
           <div className="text-center py-20">
