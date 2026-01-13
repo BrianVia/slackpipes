@@ -380,11 +380,14 @@ export async function getUsage(
 }
 
 // KV cache operations
+// Note: Decrypted tokens are cached for performance. TTL kept short (5 min)
+// to limit exposure window. For higher security, consider encrypting tokens
+// in cache and decrypting on use, at the cost of CPU overhead per request.
 export async function cacheWebhook(
   kv: KVNamespace,
   webhookId: string,
   data: CachedWebhook,
-  ttl = 3600
+  ttl = 300  // 5 minutes - short TTL to limit token exposure
 ): Promise<void> {
   await kv.put(`webhook:${webhookId}`, JSON.stringify(data), { expirationTtl: ttl });
 }
@@ -438,7 +441,7 @@ export async function getWebhookWithCache(
     isActive: webhook.is_active === 1,
   };
 
-  // Cache for 1 hour
+  // Cache with short TTL to limit token exposure
   await cacheWebhook(kv, webhookId, cachedData);
 
   return cachedData;
