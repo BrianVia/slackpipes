@@ -2,7 +2,7 @@ import type { Env, WebhookPayload, QueueMessage, SlackMessage } from './types';
 import { PLAN_LIMITS } from './types';
 import { SlackClient, SlackOAuth } from './slack';
 import * as db from './db';
-import { checkQuota, getUsageAndLimits } from './quota';
+import { checkQuota, getUsageAndLimits, getEffectivePlan } from './quota';
 import { checkRateLimit, rateLimitResponse } from './ratelimit';
 import { StripeClient, verifyStripeSignature, mapStripeStatus, getPlanFromPriceId } from './stripe';
 import {
@@ -399,11 +399,11 @@ async function handleCreateWebhook(
     }
   }
 
-  // Check plan limits using centralized PLAN_LIMITS
+  // Check plan limits using centralized PLAN_LIMITS and effective plan logic
   const workspace = await db.getWorkspace(env.DB, session.workspaceId);
   const webhookCount = await db.countWebhooks(env.DB, session.workspaceId);
-  const plan = workspace?.plan || 'free';
-  const limit = PLAN_LIMITS[plan]?.webhooks ?? PLAN_LIMITS.free.webhooks;
+  const effectivePlan = getEffectivePlan(workspace);
+  const limit = PLAN_LIMITS[effectivePlan]?.webhooks ?? PLAN_LIMITS.free.webhooks;
 
   if (webhookCount >= limit) {
     return errorResponse(`Webhook limit reached (${limit}). Upgrade your plan.`, 403);

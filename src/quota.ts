@@ -61,8 +61,9 @@ export async function checkQuota(
 /**
  * Determine the effective plan based on subscription status.
  * If subscription is not active, downgrade to free.
+ * Exported for use in other modules that need plan-based limits.
  */
-function getEffectivePlan(
+export function getEffectivePlan(
   workspace: Pick<Workspace, 'plan' | 'subscription_status'> | null
 ): string {
   if (!workspace) return 'free';
