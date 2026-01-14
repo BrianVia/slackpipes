@@ -1,0 +1,314 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import CodeExample from '../components/CodeExample.astro';
+
+const API_URL = import.meta.env.PUBLIC_API_URL || 'https://api.slackpipes.com';
+---
+
+<BaseLayout title="SlackPipes - One webhook, any channel">
+  <div class="min-h-screen grid-bg">
+    <Header />
+
+    <main>
+      <!-- Hero -->
+      <section class="max-w-6xl mx-auto px-6 pt-20 pb-32">
+        <div class="grid lg:grid-cols-2 gap-16 items-start">
+          <!-- Left: Copy -->
+          <div class="lg:pt-8">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-50 border border-orange-200 rounded-full text-sm text-orange-700 font-medium mb-6">
+              <span class="w-1.5 h-1.5 bg-orange-500 rounded-full"></span>
+              Now in public beta
+            </div>
+
+            <h1 class="text-4xl md:text-5xl font-bold text-stone-900 tracking-tight leading-[1.1] mb-6">
+              One webhook.
+              <br />
+              <span class="text-orange-600">Any channel.</span>
+            </h1>
+
+            <p class="text-lg text-stone-600 leading-relaxed mb-8 max-w-lg">
+              Slack limits you to one webhook URL per channel. SlackPipes gives you a single endpoint that routes messages anywhere in your workspace.
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-3 mb-12">
+              <a
+                href={`${API_URL}/auth/slack`}
+                class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-orange-600 text-white font-semibold rounded hover:bg-orange-700 transition group"
+              >
+                Add to Slack
+                <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                </svg>
+              </a>
+              <a
+                href="#features"
+                class="inline-flex items-center justify-center px-6 py-3 border border-stone-300 text-stone-700 font-semibold rounded hover:border-stone-400 hover:bg-stone-50 transition"
+              >
+                See how it works
+              </a>
+            </div>
+
+            <!-- Quick benefits -->
+            <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-600">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Use channel names or IDs
+              </span>
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                5-minute setup
+              </span>
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                Free tier available
+              </span>
+            </div>
+          </div>
+
+          <!-- Right: Code example -->
+          <CodeExample />
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section id="features" class="border-t border-stone-200 bg-white">
+        <div class="max-w-6xl mx-auto px-6 py-24">
+          <div class="max-w-2xl mb-16">
+            <h2 class="text-3xl font-bold text-stone-900 tracking-tight mb-4">
+              Built for developers
+            </h2>
+            <p class="text-lg text-stone-600">
+              Everything you need to route Slack messages reliably, without fighting rate limits or managing multiple webhooks.
+            </p>
+          </div>
+
+          <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <!-- Feature 1: Channel names -->
+            <div class="group">
+              <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-orange-200 transition">
+                <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"></path>
+                </svg>
+              </div>
+              <h3 class="text-lg font-semibold text-stone-900 mb-2">Channel names work</h3>
+              <p class="text-stone-600 leading-relaxed">
+                Use <code class="text-orange-600 bg-orange-50 px-1 rounded">#alerts</code> or <code class="text-orange-600 bg-orange-50 px-1 rounded">general</code> directly. No need to look up channel IDs.
+              </p>
+            </div>
+
+            <!-- Feature 2: Flexible routing -->
+            <div class="group">
+              <div class="w-12 h-12 bg-stone-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-orange-50 transition">
+                <svg class="w-6 h-6 text-stone-600 group-hover:text-orange-600 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+              </div>
+              <h3 class="text-lg font-semibold text-stone-900 mb-2">Flexible routing</h3>
+              <p class="text-stone-600 leading-relaxed">
+                Route via URL path, header, or body. Set a default channel as fallback.
+              </p>
+            </div>
+
+            <!-- Feature 3: Request logging -->
+            <div class="group">
+              <div class="w-12 h-12 bg-stone-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-orange-50 transition">
+                <svg class="w-6 h-6 text-stone-600 group-hover:text-orange-600 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+              </div>
+              <h3 class="text-lg font-semibold text-stone-900 mb-2">Request logging</h3>
+              <p class="text-stone-600 leading-relaxed">
+                Full visibility into every request. Status, timing, errors. Content never stored.
+              </p>
+            </div>
+
+            <!-- Feature 4: Rate limit handling -->
+            <div class="group">
+              <div class="w-12 h-12 bg-stone-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-orange-50 transition">
+                <svg class="w-6 h-6 text-stone-600 group-hover:text-orange-600 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+              </div>
+              <h3 class="text-lg font-semibold text-stone-900 mb-2">Rate limit handling</h3>
+              <p class="text-stone-600 leading-relaxed">
+                Built-in queuing with exponential backoff. Never lose a message.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section id="pricing" class="border-t border-stone-200">
+        <div class="max-w-6xl mx-auto px-6 py-24">
+          <div class="max-w-2xl mb-16">
+            <h2 class="text-3xl font-bold text-stone-900 tracking-tight mb-4">
+              Simple, honest pricing
+            </h2>
+            <p class="text-lg text-stone-600">
+              Pay for what you use. No hidden fees, no artificial limits on webhooks.
+            </p>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-6">
+            <!-- Free -->
+            <div class="bg-white border border-stone-200 rounded-lg p-8">
+              <div class="mb-6">
+                <h3 class="font-semibold text-stone-900 mb-1">Free</h3>
+                <div class="flex items-baseline gap-1">
+                  <span class="text-4xl font-bold text-stone-900">$0</span>
+                </div>
+              </div>
+              <ul class="space-y-3 mb-8">
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  1,000 messages/month
+                </li>
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  1 webhook
+                </li>
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  24-hour log retention
+                </li>
+              </ul>
+              <a
+                href={`${API_URL}/auth/slack`}
+                class="block w-full py-2.5 border border-stone-300 text-stone-700 font-medium rounded hover:bg-stone-50 transition text-center"
+              >
+                Get started
+              </a>
+            </div>
+
+            <!-- Pro -->
+            <div class="bg-white border-2 border-orange-600 rounded-lg p-8 relative">
+              <div class="absolute -top-3 left-6 px-3 py-1 bg-orange-600 text-white text-xs font-semibold rounded">
+                Popular
+              </div>
+              <div class="mb-6">
+                <h3 class="font-semibold text-stone-900 mb-1">Pro</h3>
+                <div class="flex items-baseline gap-1">
+                  <span class="text-4xl font-bold text-stone-900">$19</span>
+                  <span class="text-stone-500">/mo</span>
+                </div>
+              </div>
+              <ul class="space-y-3 mb-8">
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  50,000 messages/month
+                </li>
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  10 webhooks
+                </li>
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  30-day log retention
+                </li>
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  Custom webhook slugs
+                </li>
+              </ul>
+              <a
+                href={`${API_URL}/auth/slack`}
+                class="block w-full py-2.5 bg-orange-600 text-white font-medium rounded hover:bg-orange-700 transition text-center"
+              >
+                Get started
+              </a>
+            </div>
+
+            <!-- Enterprise -->
+            <div class="bg-white border border-stone-200 rounded-lg p-8">
+              <div class="mb-6">
+                <h3 class="font-semibold text-stone-900 mb-1">Enterprise</h3>
+                <div class="flex items-baseline gap-1">
+                  <span class="text-4xl font-bold text-stone-900">$99</span>
+                  <span class="text-stone-500">/mo</span>
+                </div>
+              </div>
+              <ul class="space-y-3 mb-8">
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  500,000 messages/month
+                </li>
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  100 webhooks
+                </li>
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  90-day log retention
+                </li>
+                <li class="flex items-center gap-3 text-stone-600">
+                  <svg class="w-4 h-4 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  Priority support
+                </li>
+              </ul>
+              <a
+                href={`${API_URL}/auth/slack`}
+                class="block w-full py-2.5 border border-stone-300 text-stone-700 font-medium rounded hover:bg-stone-50 transition text-center"
+              >
+                Get started
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section class="border-t border-stone-200 bg-stone-900">
+        <div class="max-w-6xl mx-auto px-6 py-20 text-center">
+          <h2 class="text-3xl font-bold text-white tracking-tight mb-4">
+            Ready to simplify your Slack integrations?
+          </h2>
+          <p class="text-lg text-stone-400 mb-8 max-w-xl mx-auto">
+            Set up in 5 minutes. No credit card required.
+          </p>
+          <a
+            href={`${API_URL}/auth/slack`}
+            class="inline-flex items-center gap-2 px-8 py-4 bg-white text-stone-900 font-semibold rounded hover:bg-stone-100 transition group"
+          >
+            Add to Slack
+            <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+            </svg>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <Footer />
+  </div>
+</BaseLayout>

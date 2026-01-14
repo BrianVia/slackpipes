@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<BaseLayout title="Support - SlackPipes" description="Get help with SlackPipes - Contact our support team for questions, bugs, or integration help.">
+  <div class="min-h-screen bg-cream">
+    <header class="border-b border-stone-200 bg-warm-white">
+      <div class="max-w-4xl mx-auto px-6 py-4">
+        <a href="/" class="inline-flex items-center gap-2 text-stone-500 hover:text-stone-900 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+          </svg>
+          Back to home
+        </a>
+      </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-6 py-12">
+      <h1 class="text-3xl font-bold text-stone-900 mb-8">Support</h1>
+
+      <div class="bg-warm-white border border-stone-200 rounded-xl p-8 shadow-sm">
+        <div class="flex items-start gap-4">
+          <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0">
+            <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-xl font-semibold text-stone-900 mb-2">Get in touch</h2>
+            <p class="text-stone-500 mb-4">
+              Have a question, found a bug, or need help with your integration? We're here to help.
+            </p>
+            <a
+              href="mailto:support@slackpipes.com"
+              class="inline-flex items-center gap-2 text-lg text-orange-600 hover:underline font-medium"
+            >
+              support@slackpipes.com
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <p class="mt-6 text-sm text-stone-500">
+        We typically respond within 24 hours on business days.
+      </p>
+    </main>
+
+    <Footer />
+  </div>
+</BaseLayout>
