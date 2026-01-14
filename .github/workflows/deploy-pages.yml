@@ -1,0 +1,50 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'marketing/**'
+      - 'dashboard/**'
+      - 'scripts/build.sh'
+      - '.github/workflows/deploy-pages.yml'
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build marketing site
+        run: |
+          cd marketing
+          npm ci
+          npm run build
+
+      - name: Build dashboard
+        run: |
+          cd dashboard
+          npm ci
+          npm run build
+
+      - name: Combine builds
+        run: |
+          mkdir -p dist
+          cp -r marketing/dist/* dist/
+          mkdir -p dist/dashboard
+          cp -r dashboard/dist/* dist/dashboard/
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=slackpipes
