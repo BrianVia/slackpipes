@@ -26,15 +26,15 @@ With standard Slack webhooks, that's four different URLs to manage, rotate, and 
 SlackPipes gives you a single webhook endpoint that can route messages to **any channel** in your workspace. Just specify the channel in your request:
 
 ```bash
-# Post to #alerts
+# Post to #alerts (channel in URL path)
 curl -X POST https://api.slackpipes.com/hook/abc123/alerts \
   -H "Content-Type: application/json" \
   -d '{"text": "Server CPU at 95%"}'
 
-# Post to #engineering
-curl -X POST https://api.slackpipes.com/hook/abc123/engineering \
+# Post to #engineering (plain channel name in request body)
+curl -X POST https://api.slackpipes.com/hook/abc123 \
   -H "Content-Type: application/json" \
-  -d '{"text": "Build #1234 passed"}'
+  -d '{"channel": "engineering", "text": "Build #1234 passed"}'
 ```
 
 You can specify the channel in multiple ways:
@@ -42,7 +42,7 @@ You can specify the channel in multiple ways:
 - **Header**: `X-SlackPipes-Channel: channel-name`
 - **Request body**: `{"channel": "channel-name", "text": "..."}`
 
-Use channel names directly—no need to look up channel IDs.
+Just use the plain English channel name—like `alerts` or `engineering`—no need to look up cryptic channel IDs.
 
 ## Built for Reliability
 

@@ -42,3 +42,10 @@ code, .font-mono {
     linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px);
   background-size: 32px 32px;
 }
+
+/* Fix code inside pre blocks - don't apply inline code styles */
+.prose pre code {
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
