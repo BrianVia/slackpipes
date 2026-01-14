@@ -8,12 +8,13 @@ interface Props {
   description: string;
   pubDate?: Date;
   author?: string;
+  image?: string;
 }
 
-const { title, description, pubDate, author } = Astro.props;
+const { title, description, pubDate, author, image } = Astro.props;
 ---
 
-<BaseLayout title={`${title} - SlackPipes Blog`} description={description}>
+<BaseLayout title={`${title} - SlackPipes Blog`} description={description} image={image}>
   <Header />
 
   <main class="max-w-3xl mx-auto px-6 py-16">
