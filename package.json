@@ -7,8 +7,12 @@
   "main": "src/index.ts",
   "scripts": {
     "dev": "wrangler dev",
+    "dev:marketing": "cd marketing && npm run dev",
+    "dev:dashboard": "cd dashboard && npm run dev",
+    "build:site": "./scripts/build.sh",
     "deploy": "wrangler deploy",
     "deploy:production": "wrangler deploy --env production",
+    "deploy:site": "npm run build:site && wrangler pages deploy dist --project-name slackpipes",
     "db:init": "wrangler d1 execute slackpipes --file=./schema.sql",
     "db:init:local": "wrangler d1 execute slackpipes --local --file=./schema.sql",
     "db:migrate": "wrangler d1 migrations apply slackpipes",

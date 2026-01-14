@@ -1,0 +1,53 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+
+const posts = (await getCollection('blog'))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<BaseLayout title="Blog - SlackPipes" description="Tips, tutorials, and updates from the SlackPipes team.">
+  <Header />
+
+  <main class="max-w-4xl mx-auto px-6 py-16">
+    <h1 class="text-4xl font-bold text-stone-900 tracking-tight mb-4">Blog</h1>
+    <p class="text-lg text-stone-600 mb-12">Tips, tutorials, and updates from the SlackPipes team.</p>
+
+    {posts.length === 0 ? (
+      <p class="text-stone-500">No posts yet. Check back soon!</p>
+    ) : (
+      <div class="space-y-10">
+        {posts.map(post => (
+          <article class="border-b border-stone-200 pb-10 last:border-0">
+            <a href={`/blog/${post.slug}`} class="group block">
+              <h2 class="text-2xl font-semibold text-stone-900 group-hover:text-orange-600 transition mb-3">
+                {post.data.title}
+              </h2>
+              <p class="text-stone-600 mb-3 leading-relaxed">{post.data.description}</p>
+              <div class="flex items-center gap-4 text-sm text-stone-500">
+                <time datetime={post.data.pubDate.toISOString()}>
+                  {post.data.pubDate.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                  })}
+                </time>
+                {post.data.tags.length > 0 && (
+                  <div class="flex gap-2">
+                    {post.data.tags.map(tag => (
+                      <span class="px-2 py-0.5 bg-stone-100 rounded text-xs">{tag}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </a>
+          </article>
+        ))}
+      </div>
+    )}
+  </main>
+
+  <Footer />
+</BaseLayout>

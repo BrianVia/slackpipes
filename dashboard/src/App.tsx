@@ -1,13 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useState, createContext, useContext } from 'react';
-import { Landing } from './pages/Landing';
 import { Dashboard } from './pages/Dashboard';
 import { WebhookDetail } from './pages/WebhookDetail';
 import { Billing } from './pages/Billing';
 import { Install } from './pages/Install';
-import { Privacy } from './pages/Privacy';
-import { Terms } from './pages/Terms';
-import { Support } from './pages/Support';
 
 // API configuration
 const API_URL = import.meta.env.VITE_API_URL || 'https://api.slackpipes.com';
@@ -72,9 +68,11 @@ export const api = {
 // Protected route wrapper
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
-  
+
   if (!isAuthenticated) {
-    return <Navigate to="/" replace />;
+    // Redirect to marketing landing page (outside the SPA)
+    window.location.href = '/';
+    return null;
   }
 
   return <>{children}</>;
@@ -108,15 +106,10 @@ export default function App() {
 
   return (
     <AuthContext.Provider value={{ token, setToken: handleSetToken, isAuthenticated: !!token }}>
-      <BrowserRouter>
+      <BrowserRouter basename="/dashboard">
         <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/install" element={<Install />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/support" element={<Support />} />
           <Route
-            path="/dashboard"
+            path="/"
             element={
               <ProtectedRoute>
                 <Dashboard />
@@ -139,6 +132,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/install" element={<Install />} />
         </Routes>
       </BrowserRouter>
     </AuthContext.Provider>
