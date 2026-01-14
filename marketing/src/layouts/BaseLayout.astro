@@ -5,14 +5,17 @@ import { SEO } from 'astro-seo';
 interface Props {
   title: string;
   description?: string;
+  image?: string;
 }
 
 const {
   title,
-  description = "SlackPipes - One webhook URL, any Slack channel. Dynamic webhook routing for Slack workspaces."
+  description = "SlackPipes - One webhook URL, any Slack channel. Dynamic webhook routing for Slack workspaces.",
+  image = "/og-image.png"
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const ogImageURL = new URL(image, Astro.site).href;
 ---
 
 <!DOCTYPE html>
@@ -29,17 +32,27 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
         basic: {
           title: title,
           type: "website",
+          image: ogImageURL,
           url: canonicalURL.href,
         },
         optional: {
           description: description,
           siteName: "SlackPipes",
         },
+        image: {
+          url: ogImageURL,
+          width: 1200,
+          height: 630,
+          alt: title,
+          type: "image/png",
+        },
       }}
       twitter={{
         card: "summary_large_image",
         title: title,
         description: description,
+        image: ogImageURL,
+        imageAlt: title,
       }}
     />
 
