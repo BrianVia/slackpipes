@@ -352,11 +352,10 @@ async function handleOAuthCallback(
           JSON.stringify(channelData),
           { expirationTtl: 300 }
         );
-        // Also cache individual channel name → ID mappings
-        await Promise.all(
+        // Also cache individual channel name → ID mappings (failures don't matter)
+        await Promise.allSettled(
           result.channels.map(channel =>
             db.cacheChannelId(env.KV, tokenResponse.team.id, channel.name, channel.id)
-              .catch(() => {})
           )
         );
       }
@@ -619,10 +618,9 @@ async function handleListChannels(
 
   // Cache individual channel IDs in parallel (best-effort, don't block response)
   ctx.waitUntil(
-    Promise.all(
+    Promise.allSettled(
       result.channels.map(channel =>
         db.cacheChannelId(env.KV, session.workspaceId, channel.name, channel.id)
-          .catch(error => console.error(`Failed to cache channel ${channel.name}:`, error))
       )
     )
   );
