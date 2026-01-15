@@ -252,7 +252,7 @@ async function handleOAuthStart(
 async function handleOAuthCallback(
   request: Request,
   env: Env,
-  _ctx: ExecutionContext,
+  ctx: ExecutionContext,
   _params: Record<string, string>
 ): Promise<Response> {
   const url = new URL(request.url);
@@ -273,7 +273,8 @@ async function handleOAuthCallback(
   if (!validState) {
     return Response.redirect(`${env.DASHBOARD_URL}/install?error=invalid_state`, 302);
   }
-  await env.KV.delete(`oauth_state:${state}`);
+  // Delete state in background - not critical for the flow
+  ctx.waitUntil(env.KV.delete(`oauth_state:${state}`));
 
   // Exchange code for token
   const oauth = new SlackOAuth(
@@ -288,11 +289,11 @@ async function handleOAuthCallback(
     return Response.redirect(`${env.DASHBOARD_URL}/install?error=${tokenResponse.error}`, 302);
   }
 
-  // Encrypt token for storage
-  const encryptedToken = await encryptToken(tokenResponse.access_token, env.ENCRYPTION_KEY);
-
-  // Upsert workspace
-  const existingWorkspace = await db.getWorkspace(env.DB, tokenResponse.team.id);
+  // Parallelize token encryption and workspace lookup
+  const [encryptedToken, existingWorkspace] = await Promise.all([
+    encryptToken(tokenResponse.access_token, env.ENCRYPTION_KEY),
+    db.getWorkspace(env.DB, tokenResponse.team.id),
+  ]);
   
   if (existingWorkspace) {
     await db.updateWorkspace(env.DB, tokenResponse.team.id, {
@@ -332,6 +333,37 @@ async function handleOAuthCallback(
     userId: tokenResponse.authed_user.id,
     expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
   }), { expirationTtl: 7 * 24 * 60 * 60 });
+
+  // Pre-fetch and cache channels list to speed up dashboard load
+  // This runs in the background and doesn't block the redirect
+  ctx.waitUntil((async () => {
+    try {
+      const slack = new SlackClient(tokenResponse.access_token);
+      const result = await slack.listConversations();
+      if (result.ok) {
+        const channelData = result.channels.map(c => ({
+          id: c.id,
+          name: c.name,
+          is_private: c.is_private,
+          is_member: c.is_member,
+        }));
+        await env.KV.put(
+          `channels_list:${tokenResponse.team.id}`,
+          JSON.stringify(channelData),
+          { expirationTtl: 300 }
+        );
+        // Also cache individual channel name → ID mappings
+        await Promise.all(
+          result.channels.map(channel =>
+            db.cacheChannelId(env.KV, tokenResponse.team.id, channel.name, channel.id)
+              .catch(() => {})
+          )
+        );
+      }
+    } catch (error) {
+      console.error('Failed to pre-fetch channels:', error);
+    }
+  })());
 
   return Response.redirect(`${env.DASHBOARD_URL}/dashboard?token=${sessionToken}`, 302);
 }
@@ -547,11 +579,22 @@ async function handleListLogs(
 async function handleListChannels(
   request: Request,
   env: Env,
-  _ctx: ExecutionContext,
+  ctx: ExecutionContext,
   _params: Record<string, string>
 ): Promise<Response> {
   const session = await getSession(request, env);
   if (!session) return errorResponse('Unauthorized', 401);
+
+  const cacheKey = `channels_list:${session.workspaceId}`;
+
+  // Check cache first (5-minute TTL)
+  const cached = await env.KV.get(cacheKey);
+  if (cached) {
+    return jsonResponse({
+      success: true,
+      data: JSON.parse(cached),
+    });
+  }
 
   const workspace = await db.getWorkspace(env.DB, session.workspaceId);
   if (!workspace) return errorResponse('Workspace not found', 404);
@@ -564,20 +607,29 @@ async function handleListChannels(
     return errorResponse('Failed to fetch channels', 500);
   }
 
-  // Cache channel IDs (best-effort, don't fail the request)
-  for (const channel of result.channels) {
-    await db.cacheChannelId(env.KV, session.workspaceId, channel.name, channel.id)
-      .catch(error => console.error(`Failed to cache channel ${channel.name}:`, error));
-  }
+  const channelData = result.channels.map(c => ({
+    id: c.id,
+    name: c.name,
+    is_private: c.is_private,
+    is_member: c.is_member,
+  }));
+
+  // Cache the channels list (5 minutes)
+  ctx.waitUntil(env.KV.put(cacheKey, JSON.stringify(channelData), { expirationTtl: 300 }));
+
+  // Cache individual channel IDs in parallel (best-effort, don't block response)
+  ctx.waitUntil(
+    Promise.all(
+      result.channels.map(channel =>
+        db.cacheChannelId(env.KV, session.workspaceId, channel.name, channel.id)
+          .catch(error => console.error(`Failed to cache channel ${channel.name}:`, error))
+      )
+    )
+  );
 
   return jsonResponse({
     success: true,
-    data: result.channels.map(c => ({
-      id: c.id,
-      name: c.name,
-      is_private: c.is_private,
-      is_member: c.is_member,
-    })),
+    data: channelData,
   });
 }
 
