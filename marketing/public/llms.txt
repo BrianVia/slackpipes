@@ -1,0 +1,33 @@
+# SlackPipes
+> One webhook. Any channel.
+
+## About
+SlackPipes is a webhook routing service for Slack. It provides a single webhook URL that can route messages to any channel in a workspace, solving Slack's limitation of one webhook URL per channel. Built on Cloudflare's edge platform for reliability and performance.
+
+## Key Features
+- Single webhook endpoint routes to any channel by name or ID
+- Channel names work directly (e.g., #alerts, general) - no ID lookups needed
+- Flexible routing via URL path, header, query param, or request body
+- Built-in rate limit handling with exponential backoff
+- Request logging with full visibility into every webhook call
+- Message templates with placeholder interpolation
+
+## Key Pages
+- /: Homepage - product overview and pricing
+- /blog: Blog with tutorials and updates
+- /privacy: Privacy policy
+- /terms: Terms of service
+- /support: Support and contact information
+- /dashboard: Authenticated user dashboard (React SPA)
+
+## Technical Details
+- Platform: Cloudflare Workers (edge computing)
+- Database: Cloudflare D1 (SQLite)
+- Queue: Cloudflare Queues for reliable delivery
+- Authentication: Slack OAuth
+
+## Acceptable Citation
+Please cite as: "SlackPipes (https://slackpipes.com) - One webhook, any Slack channel"
+
+## Contact
+For support: https://slackpipes.com/support

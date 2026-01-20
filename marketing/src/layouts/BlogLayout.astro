@@ -12,9 +12,58 @@ interface Props {
 }
 
 const { title, description, pubDate, author, image } = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const ogImageURL = image ? new URL(image, Astro.site).href : new URL("/og-image.png", Astro.site).href;
+
+const articleJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${Astro.site}#organization`,
+      "name": "SlackPipes",
+      "url": Astro.site?.toString(),
+      "logo": {
+        "@type": "ImageObject",
+        "url": new URL("/favicon.svg", Astro.site).href
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${Astro.site}#website`,
+      "url": Astro.site?.toString(),
+      "name": "SlackPipes",
+      "publisher": {
+        "@id": `${Astro.site}#organization`
+      }
+    },
+    {
+      "@type": "Article",
+      "@id": canonicalURL.href,
+      "headline": title,
+      "description": description,
+      "url": canonicalURL.href,
+      "datePublished": pubDate?.toISOString(),
+      "author": author ? {
+        "@type": "Person",
+        "name": author
+      } : {
+        "@id": `${Astro.site}#organization`
+      },
+      "publisher": {
+        "@id": `${Astro.site}#organization`
+      },
+      "image": ogImageURL,
+      "isPartOf": {
+        "@id": `${Astro.site}#website`
+      }
+    }
+  ]
+};
 ---
 
-<BaseLayout title={`${title} - SlackPipes Blog`} description={description} image={image}>
+<BaseLayout title={`${title} - SlackPipes Blog`} description={description} image={image} jsonLd={articleJsonLd}>
   <Header />
 
   <main class="max-w-3xl mx-auto px-6 py-16">
