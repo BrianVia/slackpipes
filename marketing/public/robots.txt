@@ -1,0 +1,11 @@
+# SlackPipes robots.txt
+# https://slackpipes.com
+
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://slackpipes.com/sitemap-index.xml
+
+# LLM Discovery
+# Machine-readable content available at /llms.txt and /llms/

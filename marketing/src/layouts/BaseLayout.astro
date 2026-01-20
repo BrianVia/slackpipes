@@ -6,16 +6,56 @@ interface Props {
   title: string;
   description?: string;
   image?: string;
+  jsonLd?: object;
 }
 
 const {
   title,
   description = "SlackPipes - One webhook URL, any Slack channel. Dynamic webhook routing for Slack workspaces.",
-  image = "/og-image.png"
+  image = "/og-image.png",
+  jsonLd
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImageURL = new URL(image, Astro.site).href;
+
+const defaultJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${Astro.site}#organization`,
+      "name": "SlackPipes",
+      "url": Astro.site?.toString(),
+      "logo": {
+        "@type": "ImageObject",
+        "url": new URL("/favicon.svg", Astro.site).href
+      },
+      "description": "One webhook. Any channel. Dynamic webhook routing for Slack workspaces."
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${Astro.site}#website`,
+      "url": Astro.site?.toString(),
+      "name": "SlackPipes",
+      "publisher": {
+        "@id": `${Astro.site}#organization`
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": canonicalURL.href,
+      "url": canonicalURL.href,
+      "name": title,
+      "description": description,
+      "isPartOf": {
+        "@id": `${Astro.site}#website`
+      }
+    }
+  ]
+};
+
+const schemaData = jsonLd || defaultJsonLd;
 ---
 
 <!DOCTYPE html>
@@ -58,6 +98,10 @@ const ogImageURL = new URL(image, Astro.site).href;
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="application/rss+xml" title="SlackPipes Blog" href="/rss.xml" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
