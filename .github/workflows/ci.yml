@@ -31,3 +31,17 @@ jobs:
           cache-dependency-path: dashboard/package-lock.json
       - run: cd dashboard && npm ci
       - run: cd dashboard && npm run build
+
+  marketing-build:
+    name: Marketing Links and Sitemap
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: marketing/package-lock.json
+      - run: cd marketing && npm ci
+      - run: cd marketing && npm run build
+      - run: python3 scripts/check-marketing.py

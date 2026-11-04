@@ -248,3 +248,14 @@ MIT
 
 - 📧 Email: support@slackpipe.dev
 - 🐛 Issues: github.com/yourusername/slackpipe/issues
+
+### Marketing link checks
+
+Run `npm ci --prefix marketing`, `npm run build --prefix marketing`, then
+`python3 scripts/check-marketing.py` to check built links, fragment targets,
+Cloudflare email opt-out markers, and sitemap indexing eligibility. CI runs the
+same check. Use trailing slashes for directory routes. Keep the `email_off`
+comments in `BaseLayout.astro`: Cloudflare otherwise rewrites public support
+links to `/cdn-cgi/l/email-protection`, which returns 404 to crawlers. The LLM
+reference remains accessible at `/llms/` but is intentionally excluded from the
+sitemap because its layout declares `noindex`.

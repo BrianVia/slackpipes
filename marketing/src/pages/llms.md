@@ -61,5 +61,5 @@ curl -X POST https://api.slackpipes.com/webhook/YOUR_ID/alerts \
 
 ## Contact
 
-- Support: https://slackpipes.com/support
-- Documentation: https://slackpipes.com/blog
+- Support: https://slackpipes.com/support/
+- Documentation: https://slackpipes.com/blog/

@@ -107,6 +107,9 @@ const schemaData = jsonLd || defaultJsonLd;
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   </head>
   <body class="min-h-screen bg-cream text-charcoal antialiased">
+    {/* Keep public contact links usable without Cloudflare's email decoding script. */}
+    <!--email_off-->
     <slot />
+    <!--/email_off-->
   </body>
 </html>
